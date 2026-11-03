@@ -45,7 +45,7 @@ Every secret must be distinct. The backend checks lengths, formats, placeholders
 
 ## 3. First deploy
 
-1. Click **Deploy**. `postgres`, `redis`, `backend`, `tools` and then `web` start. Migrations do **not** run automatically, so the backend starts against an empty schema and requests will fail until step 2.
+1. Click **Deploy**. `postgres`, `redis`, `backend`, `tools` and then `web` start. Migrations do **not** run automatically. Until step 2, the backend runs against an empty schema: health checks pass, the log repeats `Outbox relay poll failed … table public.outbox does not exist` every 2 seconds, and API requests fail.
 2. Open **Terminal**, pick the `tools` container, and run:
    ```bash
    npx prisma migrate deploy

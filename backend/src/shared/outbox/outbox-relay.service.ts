@@ -36,8 +36,27 @@ export class OutboxRelay implements OnModuleInit, OnModuleDestroy {
       return; // deterministic tests drive relayOnce() manually; an operator CLI never relays
     }
     this.timer = setInterval(() => {
-      void this.relayOnce();
+      void this.relayTick();
     }, DEFAULT_POLL_MS);
+  }
+
+  /**
+   * One scheduled poll. A failure to read the outbox (database down or restarting, or a schema
+   * that has not been migrated yet) is logged and retried on the next tick. Left unhandled it
+   * would be an unhandled rejection, which terminates the Node process.
+   */
+  async relayTick(): Promise<void> {
+    try {
+      await this.relayOnce();
+    } catch (err) {
+      this.logger.error(
+        {
+          message: 'Outbox relay poll failed; retrying on the next tick',
+          error: err instanceof Error ? err.message : String(err),
+        },
+        err instanceof Error ? err.stack : undefined,
+      );
+    }
   }
 
   onModuleDestroy(): void {
