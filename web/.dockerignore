@@ -1,0 +1,13 @@
+# Keep the build context small and free of local state and secrets.
+node_modules
+dist
+dist-ssr
+coverage
+.vite
+*.tsbuildinfo
+.env
+.env.*
+*.local
+*.log
+Dockerfile
+.dockerignore

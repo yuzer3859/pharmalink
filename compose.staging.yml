@@ -2,8 +2,8 @@
 #
 #   docker compose -f compose.staging.yml --env-file backend/.env.staging up -d --build
 #
-# PostgreSQL and Redis are reachable only on the stack's private network; the backend is
-# published on 127.0.0.1 only. OTP challenges are kept in this stack's Redis (OTP_STORE=redis).
+# PostgreSQL and Redis are reachable only on the stack's private network; the backend and the
+# operations portal (web) are published on 127.0.0.1 only. OTP challenges are kept in this stack's Redis (OTP_STORE=redis).
 # One backend instance: in-memory proof-of-delivery storage and the in-process event bus make
 # more than one unsafe.
 name: pharmalink-staging
@@ -57,6 +57,9 @@ services:
       # stops `docker compose` before anything starts.
       OTP_STORE: redis
       OTP_HASH_SECRET: ${OTP_HASH_SECRET:?set OTP_HASH_SECRET in backend/.env.staging}
+      # CORS: allow the portal at its published port (and the customer app in local dev). A
+      # WEB_ORIGIN in the env file still wins.
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:${WEB_HOST_PORT:-5173},http://localhost:5174}
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-3000}:3000"
     depends_on:
@@ -70,6 +73,27 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+    restart: unless-stopped
+
+  # Operations portal (Vite build served by unprivileged nginx). The browser calls the backend
+  # through its host-published port, so that URL is baked in at build time; changing
+  # BACKEND_HOST_PORT needs `up -d --build web`.
+  web:
+    build:
+      context: ./web
+      target: runtime
+      args:
+        VITE_API_BASE_URL: http://localhost:${BACKEND_HOST_PORT:-3000}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-5173}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     restart: unless-stopped
 
   # One-off tooling (migrations, seed, OTP smoke test). Never started by `up`; run explicitly:
