@@ -20,7 +20,11 @@
 
 ## 2. Environment variables
 
-Set these in the resource's **Environment Variables** tab. The deployment refuses to start while any required one is missing.
+Set these in the resource's **Environment Variables** tab.
+
+- **`API_PUBLIC_URL`: tick "Available at Buildtime".** It's baked into the portal bundle, and the build stops with `required variable API_PUBLIC_URL is missing a value` without it.
+- **Everything else: runtime only. Untick "Available at Buildtime"** so the secrets never reach an image build. If one is missing, the build still succeeds, but the backend container fails its startup check and its logs name the variable.
+- `WEB_PUBLIC_URL` isn't checked at startup. If it's missing, CORS falls back to `localhost` and the portal's API calls fail in the browser.
 
 | Variable | Required | Value |
 |---|---|---|

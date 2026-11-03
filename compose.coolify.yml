@@ -8,8 +8,10 @@
 #   - no host ports: Coolify's proxy (Traefik) routes each service's domain to its container port.
 #     In Coolify, set the domains on the service: backend -> https://api.example.com:3000,
 #     web -> https://portal.example.com:8080 (the ":port" is the container port, not a public one).
-#   - no env file: every variable is set in Coolify's Environment Variables tab. `${VAR:?}` marks
-#     the ones the deployment refuses to start without.
+#   - no env file: every variable is set in Coolify's Environment Variables tab. Coolify's build
+#     step only sees variables marked "Available at Buildtime", and Compose interpolates the whole
+#     file even for a build, so only API_PUBLIC_URL (a real build arg) is marked required with
+#     `${VAR:?}`. Runtime secrets are plain `${VAR}`: the backend refuses to boot without them.
 #   - `tools` stays running idle so migrations, the seed and the interactive Super Admin bootstrap
 #     can be run from Coolify's Terminal tab. Nothing migrates at start.
 # One backend instance only: proof-of-delivery artifacts are held in process memory.
@@ -58,13 +60,13 @@ services:
       PORT: "3000"
       OTP_STORE: redis
       # Secrets: generate each with the command in ops/coolify/README.md; all must differ.
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?}
-      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY:?}
-      OTP_HASH_SECRET: ${OTP_HASH_SECRET:?}
-      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY:?}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      OTP_HASH_SECRET: ${OTP_HASH_SECRET}
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY}
       # Public portal URL(s), comma-separated, no trailing slash. CORS allows only these.
-      WEB_ORIGIN: ${WEB_PUBLIC_URL:?}
+      WEB_ORIGIN: ${WEB_PUBLIC_URL}
       # Traefik reaches the container from Coolify's private Docker network.
       TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
       HTTP_HSTS_MAX_AGE_SECONDS: ${HTTP_HSTS_MAX_AGE_SECONDS:-0}
@@ -123,12 +125,12 @@ services:
       NODE_ENV: development
       IDENTITY_VERIFICATION_PROVIDER: mock
       OTP_STORE: redis
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?}
-      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY:?}
-      OTP_HASH_SECRET: ${OTP_HASH_SECRET:?}
-      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY:?}
-      WEB_ORIGIN: ${WEB_PUBLIC_URL:?}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      OTP_HASH_SECRET: ${OTP_HASH_SECRET}
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY}
+      WEB_ORIGIN: ${WEB_PUBLIC_URL}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
     depends_on:
