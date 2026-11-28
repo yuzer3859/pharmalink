@@ -17,7 +17,21 @@ export const LabPolicy = {
   /** Slots are created at most this far ahead, and at most this many at once. */
   MAX_SLOT_DAYS: 60,
   MAX_SLOTS_PER_REQUEST: 2000,
+  /** Work 174: a home visit is within this distance of the branch its collectors leave from. */
+  HOME_RADIUS_KM: 15,
 } as const;
+
+/** Work 174: tests whose sample a collector can take at home (imaging needs the centre). */
+export const HOME_COLLECTABLE_TYPES = ['LAB_TEST', 'SCREENING_PACKAGE'];
+
+/** Great-circle distance in kilometres. */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
 
 export const ACTIVE_BOOKING_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN', 'SAMPLE_COLLECTED', 'PROCESSING'] as const;
 
@@ -26,7 +40,7 @@ export const LAB_PROVIDER_TYPES = ['LAB', 'DIAGNOSTIC_CENTER'];
 
 export const LabErrors = {
   notFound: () => new ApiException(ErrorCode.DIAGNOSTIC_BOOKING_NOT_FOUND, 'Lab booking not found.'),
-  slotUnavailable: (reason: 'FULL' | 'TOO_SOON' | 'NOT_FOUND' | 'LOCATION') =>
+  slotUnavailable: (reason: 'FULL' | 'TOO_SOON' | 'NOT_FOUND' | 'LOCATION' | 'MODE') =>
     new ApiException(ErrorCode.SLOT_UNAVAILABLE, 'This time is no longer available. Choose another one.', { reason }),
   prepNotAcknowledged: (services: string[]) =>
     new ApiException(ErrorCode.PREP_NOT_ACKNOWLEDGED, 'Confirm that you have read how to prepare for these tests.', { services }),
@@ -50,6 +64,10 @@ export const LabEventType = {
   ResultAmended: 'diagnostics.booking.result_amended',
   /** Work 173: the sample could not be used; the patient is asked to come again. */
   SampleRejected: 'diagnostics.booking.sample_rejected',
+  /** Work 174: the collector has left for the patient's home. */
+  CollectorEnRoute: 'diagnostics.booking.collector_en_route',
+  /** Work 174: the collector could not take the sample at home. */
+  HomeCollectionFailed: 'diagnostics.booking.home_collection_failed',
 } as const;
 
 export interface LabEventPayload {
@@ -65,7 +83,7 @@ export interface LabEventPayload {
   /** "Mon 30 Nov 2026, 09:00" (Addis Ababa). */
   scheduledLabel: string | null;
   by?: 'PATIENT' | 'LAB';
-  /** Work 173: a rejected sample's reason, or the amended test's name. */
+  /** Work 173: a rejected sample's reason, or the amended test's name; Work 174: a failed visit's reason, or the collector's arrival window. */
   detail?: string | null;
 }
 

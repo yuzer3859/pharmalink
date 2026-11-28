@@ -459,4 +459,7 @@ export const LabNotifications = {
   resultReady: labIntent(NotificationTemplateCode.LAB_RESULT_READY),
   resultAmended: labIntent(NotificationTemplateCode.LAB_RESULT_AMENDED),
   sampleRejected: labIntent(NotificationTemplateCode.LAB_SAMPLE_REJECTED),
+  // Work 174.
+  collectorEnRoute: labIntent(NotificationTemplateCode.LAB_COLLECTOR_EN_ROUTE),
+  homeCollectionFailed: labIntent(NotificationTemplateCode.LAB_HOME_COLLECTION_FAILED),
 };

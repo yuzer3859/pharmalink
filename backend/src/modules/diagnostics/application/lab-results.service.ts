@@ -70,6 +70,9 @@ export class LabResultsService {
   async labAction(userId: string, bookingId: string, action: LabAction, reason?: string) {
     const { lab, booking } = await this.labBooking(userId, bookingId);
     const rule = TRANSITIONS[action];
+    if (booking.fulfillmentMode === 'HOME_COLLECTION' && ['check-in', 'collect', 'no-show', 'processing'].includes(action)) {
+      throw ApiException.businessRule('This sample is collected at home; use the home-collection steps.', { code: 'HOME_COLLECTION' });
+    }
     if (!rule.from.includes(booking.status)) {
       throw new ApiException(ErrorCode.INVALID_APPOINTMENT_STATE, `A ${booking.status.toLowerCase().replace(/_/g, ' ')} lab booking cannot be changed that way.`, { status: booking.status, action });
     }
@@ -238,7 +241,8 @@ export class LabResultsService {
     return { url: signed.url, expiresAt: signed.expiresAt, contentType: info.contentType };
   }
 
-  private async labBooking(userId: string, bookingId: string) {
+  /** The caller lab's booking (404 for another lab's). */
+  async labBooking(userId: string, bookingId: string) {
     const lab = await this.slots.callerLab(userId, false);
     const booking = await this.prisma.diagnosticBooking.findFirst({ where: { id: bookingId, providerId: lab.providerId }, include: { items: true } });
     if (!booking) throw LabErrors.notFound();
@@ -250,8 +254,9 @@ export class LabResultsService {
     return typeof snap.name === 'string' ? snap.name : '';
   }
 
-  private async labView(bookingId: string) {
-    const booking = await this.prisma.diagnosticBooking.findUniqueOrThrow({ where: { id: bookingId }, include: { items: true } });
+  /** The lab's view of a booking: tests with every result version, and the home visit. */
+  async labView(bookingId: string) {
+    const booking = await this.prisma.diagnosticBooking.findUniqueOrThrow({ where: { id: bookingId }, include: { items: true, homeCollection: true } });
     const results = await this.prisma.diagnosticResult.findMany({ where: { bookingItemId: { in: booking.items.map((i) => i.id) } }, include: { analytes: true }, orderBy: { version: 'asc' } });
     return {
       bookingId: booking.id,
@@ -259,6 +264,19 @@ export class LabResultsService {
       status: booking.status,
       scheduledAt: booking.scheduledAt,
       cancelReason: booking.cancelReason,
+      fulfillmentMode: booking.fulfillmentMode,
+      homeCollection: booking.homeCollection
+        ? {
+            status: booking.homeCollection.status,
+            windowStart: booking.homeCollection.windowStart,
+            windowEnd: booking.homeCollection.windowEnd,
+            collectorUserId: booking.homeCollection.collectorUserId,
+            address: booking.homeCollection.addressSnapshot,
+            collectedAt: booking.homeCollection.collectedAt,
+            droppedAt: booking.homeCollection.droppedAt,
+            failReason: booking.homeCollection.failReason,
+          }
+        : null,
       items: booking.items.map((i) => ({
         itemId: i.id,
         name: this.nameOf(i),
@@ -270,7 +288,7 @@ export class LabResultsService {
     };
   }
 
-  private async announce(tx: Tx, type: (typeof LabEventType)[keyof typeof LabEventType], booking: BookingRow, providerName: string, by: 'PATIENT' | 'LAB', detail: string | null) {
+  async announce(tx: Tx, type: (typeof LabEventType)[keyof typeof LabEventType], booking: BookingRow, providerName: string, by: 'PATIENT' | 'LAB', detail: string | null) {
     await this.outbox.write(
       labEvent(type, {
         bookingId: booking.id,

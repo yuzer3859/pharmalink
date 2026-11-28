@@ -109,6 +109,8 @@ model DiagnosticSlot {
   providerId  String
   locationId  String
   serviceType String?
+  /// Work 174: an at-centre time or a home-collection window (collectors leave from this location).
+  mode        FulfillmentMode      @default(AT_CENTER)
   startAt     DateTime
   endAt       DateTime
   capacity    Int                  @default(1)
@@ -116,7 +118,7 @@ model DiagnosticSlot {
   status      DiagnosticSlotStatus @default(OPEN)
   createdAt   DateTime             @default(now())
 
-  @@unique([locationId, startAt])
+  @@unique([locationId, mode, startAt])
   @@index([providerId, startAt])
   @@map("diagnostic_slots")
 }
@@ -131,10 +133,15 @@ model HomeCollection {
   deliveryJobId   String?
   status          HomeCollectionStatus @default(SCHEDULED)
   collectedAt     DateTime?
+  /// Work 174: when the sample reached the lab, and why a visit failed.
+  droppedAt       DateTime?
+  failReason      String?
+  updatedAt       DateTime             @default(now()) @updatedAt
   createdAt       DateTime             @default(now())
 
   booking DiagnosticBooking @relation(fields: [bookingId], references: [id])
 
+  @@index([collectorUserId, status])
   @@map("home_collections")
 }
 

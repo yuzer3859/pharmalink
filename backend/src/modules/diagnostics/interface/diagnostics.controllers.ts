@@ -11,6 +11,7 @@ import { localInstant } from '../../doctors/domain/slot-generation';
 import { LabBookingService } from '../application/lab-booking.service';
 import { LabSlotsService } from '../application/lab-slots.service';
 import { LabResultsService } from '../application/lab-results.service';
+import { HomeCollectionService } from '../application/home-collection.service';
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,12 +26,14 @@ export class CreateLabSlotsDto {
   @Matches(TIME) endTime!: string;
   @Type(() => Number) @IsInt() @Min(5) @Max(240) intervalMinutes!: number;
   @Type(() => Number) @IsInt() @Min(1) @Max(50) capacity!: number;
+  @IsOptional() @IsIn(['AT_CENTER', 'HOME_COLLECTION']) mode?: 'AT_CENTER' | 'HOME_COLLECTION';
 }
 
 export class DateRangeDto {
   @IsOptional() @Matches(DATE) from?: string;
   @IsOptional() @Matches(DATE) to?: string;
   @IsOptional() @IsUUID() locationId?: string;
+  @IsOptional() @IsIn(['AT_CENTER', 'HOME_COLLECTION']) mode?: 'AT_CENTER' | 'HOME_COLLECTION';
 }
 
 export class LabBookingsQueryDto {
@@ -45,6 +48,7 @@ export class BookLabDto {
   @IsUUID() slotId!: string;
   @IsOptional() @IsBoolean() prepAcknowledged?: boolean;
   @IsOptional() @IsString() @MaxLength(1000) notes?: string;
+  @IsOptional() @IsUUID() addressId?: string;
 }
 
 export class MyLabBookingsQueryDto {
@@ -53,6 +57,15 @@ export class MyLabBookingsQueryDto {
 
 export class CancelLabBookingDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
+export class AssignCollectorDto {
+  @IsOptional() @IsUUID() collectorUserId?: string;
+}
+
+export class HomeVisitsQueryDto {
+  @IsOptional() @Matches(DATE) date?: string;
+  @IsOptional() @IsIn(['true', 'false']) mine?: 'true' | 'false';
 }
 
 export class LabReasonDto {
@@ -86,8 +99,12 @@ const range = (dto: { from?: string; to?: string }) => ({
  * Work 172: a lab's capacity slots and bookings (module-11 §8.2), with `provider:manage:org`.
  * Only laboratories and diagnostic centres.
  *
- *     POST   /provider/diagnostics/slots              { locationId, fromDate, toDate, weekdays, startTime, endTime, intervalMinutes, capacity }
- *     GET    /provider/diagnostics/slots?from&to&locationId
+ *     POST   /provider/diagnostics/slots              { locationId, fromDate, toDate, weekdays, startTime, endTime, intervalMinutes, capacity, mode? }
+ *     GET    /provider/diagnostics/slots?from&to&locationId&mode
+ *     GET    /provider/diagnostics/home-visits?date&mine          Work 174
+ *     POST   /provider/diagnostics/bookings/:id/home/assign       { collectorUserId? } (default: the caller)
+ *     POST   /provider/diagnostics/bookings/:id/home/en-route | collected | at-lab
+ *     POST   /provider/diagnostics/bookings/:id/home/failed       { reason }
  *     POST   /provider/diagnostics/slots/:id/block    /unblock
  *     DELETE /provider/diagnostics/slots/:id          an empty future time
  *     GET    /provider/diagnostics/bookings?from&to&status
@@ -99,7 +116,44 @@ export class LabPortalController {
     private readonly slots: LabSlotsService,
     private readonly bookings: LabBookingService,
     private readonly results: LabResultsService,
+    private readonly home: HomeCollectionService,
   ) {}
+
+  // Work 174: home sample collection by the lab's own collectors.
+  @Get('home-visits')
+  homeVisits(@CurrentUser() user: AuthenticatedPrincipal, @Query() dto: HomeVisitsQueryDto) {
+    return this.home.visits(user.userId, { day: dto.date ? localInstant(dto.date, '00:00') : undefined, mine: dto.mine === 'true' }).then((items) => ({ items }));
+  }
+
+  @Post('bookings/:bookingId/home/assign')
+  @HttpCode(HttpStatus.OK)
+  assignCollector(@CurrentUser() user: AuthenticatedPrincipal, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() dto: AssignCollectorDto) {
+    return this.home.step(user.userId, bookingId, 'assign', { collectorUserId: dto.collectorUserId });
+  }
+
+  @Post('bookings/:bookingId/home/en-route')
+  @HttpCode(HttpStatus.OK)
+  enRoute(@CurrentUser() user: AuthenticatedPrincipal, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.home.step(user.userId, bookingId, 'en-route');
+  }
+
+  @Post('bookings/:bookingId/home/collected')
+  @HttpCode(HttpStatus.OK)
+  homeCollected(@CurrentUser() user: AuthenticatedPrincipal, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.home.step(user.userId, bookingId, 'collected');
+  }
+
+  @Post('bookings/:bookingId/home/at-lab')
+  @HttpCode(HttpStatus.OK)
+  atLab(@CurrentUser() user: AuthenticatedPrincipal, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.home.step(user.userId, bookingId, 'at-lab');
+  }
+
+  @Post('bookings/:bookingId/home/failed')
+  @HttpCode(HttpStatus.OK)
+  homeFailed(@CurrentUser() user: AuthenticatedPrincipal, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() dto: LabReasonDto) {
+    return this.home.step(user.userId, bookingId, 'failed', { reason: dto.reason });
+  }
 
   // Work 173: the lab's day and the results.
   @Get('bookings/:bookingId')
@@ -184,7 +238,7 @@ export class LabPortalController {
 
   @Get('slots')
   list(@CurrentUser() user: AuthenticatedPrincipal, @Query() dto: DateRangeDto) {
-    return this.slots.labSlots(user.userId, { ...range(dto), locationId: dto.locationId }).then((items) => ({ items }));
+    return this.slots.labSlots(user.userId, { ...range(dto), locationId: dto.locationId, mode: dto.mode }).then((items) => ({ items }));
   }
 
   @Post('slots/:slotId/block')
@@ -213,7 +267,7 @@ export class LabPortalController {
 /**
  * Work 172: a lab's open times, for patients (module-11 §8.1), no sign-in.
  *
- *     GET /diagnostics/providers/:providerId/slots?from&to&locationId
+ *     GET /diagnostics/providers/:providerId/slots?from&to&locationId&mode (AT_CENTER by default; HOME_COLLECTION windows)
  */
 @Public()
 @Controller('diagnostics/providers')
@@ -222,7 +276,7 @@ export class LabDiscoveryController {
 
   @Get(':providerId/slots')
   open(@Param('providerId', new ParseUUIDPipe()) providerId: string, @Query() dto: DateRangeDto) {
-    return this.slots.openSlots(providerId, { ...range(dto), locationId: dto.locationId }).then((items) => ({ items }));
+    return this.slots.openSlots(providerId, { ...range(dto), locationId: dto.locationId, mode: dto.mode }).then((items) => ({ items }));
   }
 }
 
@@ -230,7 +284,7 @@ export class LabDiscoveryController {
  * Work 172: a patient books lab tests at a centre (module-11 §8.1), with `diagnostics:book:own`.
  * Confirmed at once; paid at the centre.
  *
- *     POST /diagnostics/bookings               { providerId, serviceIds, slotId, prepAcknowledged?, notes? }
+ *     POST /diagnostics/bookings               { providerId, serviceIds, slotId, prepAcknowledged?, notes?, addressId? (home window) }
  *     GET  /diagnostics/bookings?scope=upcoming|past
  *     GET  /diagnostics/bookings/:id
  *     POST /diagnostics/bookings/:id/cancel    { reason? }, up to 2 hours before
