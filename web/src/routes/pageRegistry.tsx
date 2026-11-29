@@ -6,6 +6,9 @@ import { FacilityDepartmentsPage } from '@/features/facility/FacilityDepartments
 import { FacilityServicesPage } from '@/features/facility/FacilityServicesPage';
 import { FacilityDoctorsPage } from '@/features/facility/FacilityDoctorsPage';
 import { FacilityAppointmentsPage } from '@/features/facility/FacilityAppointmentsPage';
+import { FacilityLabTimesPage } from '@/features/facility/FacilityLabTimesPage';
+import { FacilityLabBookingsPage } from '@/features/facility/FacilityLabBookingsPage';
+import { FacilityHomeVisitsPage } from '@/features/facility/FacilityHomeVisitsPage';
 import { DoctorsPage } from '@/features/doctors/DoctorsPage';
 import { DoctorAppointmentsPage } from '@/features/doctor-portal/DoctorAppointmentsPage';
 import { DoctorSchedulePage } from '@/features/doctor-portal/DoctorSchedulePage';
@@ -102,6 +105,9 @@ const FACILITY_PAGES: Record<string, ComponentType> = {
   services: FacilityServicesPage,
   doctors: FacilityDoctorsPage,
   appointments: FacilityAppointmentsPage,
+  'lab-times': FacilityLabTimesPage,
+  'lab-bookings': FacilityLabBookingsPage,
+  'home-visits': FacilityHomeVisitsPage,
 };
 
 /** Work 170: a doctor's own portal. */

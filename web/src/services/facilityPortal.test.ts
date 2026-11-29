@@ -50,7 +50,7 @@ describe('the facility portal (Work 164)', () => {
     expect(toAuthUser(facilityAdmin('HOSPITAL_ADMIN', ['auth:login'])).permissions).toEqual([]);
   });
 
-  it('has Profile, Locations, Departments, Services, Doctors and Appointments behind facility:view', () => {
+  it('has Profile, Locations, Departments, Services, Doctors, Appointments and the lab pages behind facility:view', () => {
     expect(PORTALS.facility.basePath).toBe('/facility');
     expect(PORTALS.facility.nav.map((i) => [i.path, i.permission])).toEqual([
       ['profile', 'facility:view'],
@@ -59,6 +59,9 @@ describe('the facility portal (Work 164)', () => {
       ['services', 'facility:view'],
       ['doctors', 'facility:view'],
       ['appointments', 'facility:view'],
+      ['lab-times', 'facility:view'],
+      ['lab-bookings', 'facility:view'],
+      ['home-visits', 'facility:view'],
     ]);
     for (const item of PORTALS.facility.nav) expect(pageFor('facility', item.path)).toBeDefined();
     expect(pageFor('facility', 'services')).toBe(FacilityServicesPage);

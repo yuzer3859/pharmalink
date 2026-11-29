@@ -15,6 +15,9 @@ import MedicalServicesRoundedIcon from '@mui/icons-material/MedicalServicesRound
 import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
+import BiotechRoundedIcon from '@mui/icons-material/BiotechRounded';
+import HomeWorkRoundedIcon from '@mui/icons-material/HomeWorkRounded';
+import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import TwoWheelerRoundedIcon from '@mui/icons-material/TwoWheelerRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
@@ -169,6 +172,10 @@ export const PORTALS: Record<PortalKey, PortalDefinition> = {
       // Work 169: the doctors who practise here, and their appointments.
       { label: 'Doctors', path: 'doctors', icon: MedicalServicesRoundedIcon, permission: 'facility:view', section: OPS },
       { label: 'Appointments', path: 'appointments', icon: EventAvailableRoundedIcon, permission: 'facility:view', section: OPS },
+      // Work 175: a lab's times, bookings with results, and home sample collection (Module 11).
+      { label: 'Lab times', path: 'lab-times', icon: AccessTimeRoundedIcon, permission: 'facility:view', section: OPS },
+      { label: 'Lab bookings', path: 'lab-bookings', icon: BiotechRoundedIcon, permission: 'facility:view', section: OPS },
+      { label: 'Home visits', path: 'home-visits', icon: HomeWorkRoundedIcon, permission: 'facility:view', section: OPS },
     ],
   },
   // Work 170: a doctor runs their profile, availability and appointments (Module 10).
