@@ -477,4 +477,5 @@ const consultationIntent =
 export const ConsultationNotifications = {
   started: consultationIntent(NotificationTemplateCode.CONSULT_STARTED),
   ended: consultationIntent(NotificationTemplateCode.CONSULT_ENDED),
+  prescriptionIssued: consultationIntent(NotificationTemplateCode.E_PRESCRIPTION_ISSUED),
 };

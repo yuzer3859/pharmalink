@@ -206,6 +206,7 @@ export class NotificationEventsHandler implements OnModuleInit {
     // Work 177: consultations, to the patient.
     this.onEach<ConsultationEventPayload>(ConsultationEventType.Started, ConsultationNotifications.started);
     this.onEach<ConsultationEventPayload>(ConsultationEventType.Ended, ConsultationNotifications.ended);
+    this.onEach<ConsultationEventPayload>(ConsultationEventType.PrescriptionIssued, ConsultationNotifications.prescriptionIssued);
   }
 
   /**

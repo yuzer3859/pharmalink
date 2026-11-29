@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { ALLOWED_DOCUMENT_CONTENT_TYPES } from '../../../shared/storage/document-storage.port';
 import { RequirePermissions } from '../../../shared/rbac/permissions.decorator';
 import { AuthenticatedPrincipal } from '../../../shared/rbac/rbac.types';
@@ -20,6 +20,18 @@ export class SendMessageDto {
 export class AttachmentUploadDto {
   @IsIn([...ALLOWED_DOCUMENT_CONTENT_TYPES]) contentType!: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(10 * 1024 * 1024) bytes!: number;
+}
+
+export class PrescriptionItemDto {
+  @IsUUID() catalogProductId!: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(100) quantity!: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(5) refills?: number;
+  @IsString() @Length(3, 300) instructions!: string;
+}
+
+export class IssuePrescriptionDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => PrescriptionItemDto) items!: PrescriptionItemDto[];
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(90) validDays?: number;
 }
 
 export class NotesDto {
@@ -42,6 +54,7 @@ export class NotesDto {
  *     POST /consultations/:id/attachments/uploads         { contentType, bytes } → signed upload
  *     POST /consultations/:id/messages/:messageId/attachment-link
  *     POST /consultations/:id/notes                       { diagnosis?, notes?, advice? } → a new version (the doctor)
+ *     POST /consultations/:id/e-prescriptions             { items: [{ catalogProductId, quantity, refills?, instructions }], validDays? } (Work 178)
  */
 @Controller('consultations')
 @RequirePermissions('consultation:join:own')
@@ -109,6 +122,12 @@ export class ConsultationController {
     @Req() req: Request,
   ) {
     return this.consultations.attachmentLink(user.userId, sessionId, messageId, req.ip ?? null);
+  }
+
+  @Post(':sessionId/e-prescriptions')
+  @HttpCode(HttpStatus.CREATED)
+  prescribe(@CurrentUser() user: AuthenticatedPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Body() dto: IssuePrescriptionDto) {
+    return this.consultations.issuePrescription(user.userId, sessionId, dto);
   }
 
   @Post(':sessionId/notes')

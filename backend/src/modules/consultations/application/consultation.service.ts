@@ -17,6 +17,7 @@ import {
   type IDocumentStoragePort,
 } from '../../../shared/storage/document-storage.port';
 import { DOCTOR_CONSULTATION_PORT, type ConsultationAppointment, type IDoctorConsultationPort } from '../../doctors/application/ports/inbound/doctor-consultation.port';
+import { DOCTOR_PRESCRIPTION_PORT, type IDoctorPrescriptionPort } from '../../prescription-matching/application/ports/inbound/doctor-prescription.port';
 import { ConsultationErrors, consultationEvent, ConsultationEventType, ConsultationPolicy } from '../domain/consultation-rules';
 
 type SessionRow = Prisma.ConsultationSessionGetPayload<object>;
@@ -39,7 +40,8 @@ const APPOINTMENT_GONE = ['CANCELLED', 'NO_SHOW', 'RESCHEDULED', 'EXPIRED'];
  * the patient is told) and ends it (COMPLETED; the duration is kept). Notes are versioned: every
  * save is a new version; the patient sees the latest diagnosis and advice once it ends, the doctor
  * sees every version. Video is not wired to a media provider yet: asking for a video token says so,
- * and the consultation runs as chat. Media is never stored.
+ * and the consultation runs as chat. Media is never stored. Work 178: the doctor issues
+ * e-prescriptions, which Module 05 registers as APPROVED doctor-issued prescriptions.
  */
 @Injectable()
 export class ConsultationService {
@@ -47,6 +49,7 @@ export class ConsultationService {
     private readonly prisma: PrismaService,
     @Inject(DOCTOR_CONSULTATION_PORT) private readonly appointments: IDoctorConsultationPort,
     @Inject(DOCUMENT_STORAGE_PORT) private readonly storage: IDocumentStoragePort,
+    @Inject(DOCTOR_PRESCRIPTION_PORT) private readonly prescriptions: IDoctorPrescriptionPort,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -82,6 +85,7 @@ export class ConsultationService {
   async view(userId: string, sessionId: string) {
     const { session, appt, role } = await this.access(userId, sessionId);
     const notes = await this.prisma.consultationNote.findMany({ where: { sessionId }, orderBy: { version: 'asc' } });
+    const ePrescriptions = await this.prisma.ePrescription.findMany({ where: { sessionId }, orderBy: { issuedAt: 'asc' } });
     const latest = notes.at(-1) ?? null;
     const opensAt = this.opensAt(appt);
     return {
@@ -106,6 +110,9 @@ export class ConsultationService {
           ? notes.map((n) => ({ noteId: n.id, version: n.version, diagnosis: n.diagnosis, notes: n.notes, advice: n.advice, createdAt: n.createdAt }))
           : undefined,
       summary: role === 'PATIENT' && session.status === 'ENDED' && latest ? { diagnosis: latest.diagnosis, advice: latest.advice, version: latest.version, updatedAt: latest.createdAt } : null,
+      // Work 178: the e-prescriptions issued here, for both.
+      ePrescriptions: ePrescriptions.map((e) => this.ePrescriptionView(e)),
+      canPrescribe: role === 'DOCTOR' && appt.doctor.verified && this.clinicalOpen(session),
     };
   }
 
@@ -234,8 +241,7 @@ export class ConsultationService {
   async saveNotes(userId: string, sessionId: string, input: { diagnosis?: string; notes?: string; advice?: string }) {
     const { session, role } = await this.access(userId, sessionId);
     if (role !== 'DOCTOR') throw ConsultationErrors.doctorOnly();
-    const closedAt = session.endedAt ? session.endedAt.getTime() + ConsultationPolicy.NOTES_DAYS_AFTER_END * DAY : Infinity;
-    if (!['IN_PROGRESS', 'ENDED'].includes(session.status) || Date.now() > closedAt) throw ConsultationErrors.notActive(session.status);
+    if (!this.clinicalOpen(session)) throw ConsultationErrors.notActive(session.status);
     const clean = (v?: string) => (v?.trim() ? v.trim() : null);
     const data = { diagnosis: clean(input.diagnosis), notes: clean(input.notes), advice: clean(input.advice) };
     if (!data.diagnosis && !data.notes && !data.advice) throw ApiException.validation('Write a diagnosis, notes or advice.', { fields: ['diagnosis', 'notes', 'advice'] });
@@ -246,6 +252,61 @@ export class ConsultationService {
       return created;
     });
     return { noteId: note.id, version: note.version, session: await this.view(userId, sessionId) };
+  }
+
+  // --- E-prescriptions (Work 178) ---------------------------------------------------------------
+
+  /**
+   * The doctor issues an e-prescription (module-12 §7, BRULE-38): registered in Module 05 as an
+   * APPROVED, doctor-issued prescription, so the patient can buy it at checkout under the usual
+   * gate and dispensing ledger. Only a verified doctor, during the consultation or up to 7 days
+   * after it; immutable once issued — a change is a new prescription.
+   */
+  async issuePrescription(userId: string, sessionId: string, input: { items: Array<{ catalogProductId: string; quantity: number; refills?: number; instructions: string }>; validDays?: number }) {
+    const { session, appt, role } = await this.access(userId, sessionId);
+    if (role !== 'DOCTOR') throw ConsultationErrors.doctorOnly();
+    if (!appt.doctor.verified) throw new ApiException(ErrorCode.DOCTOR_NOT_VERIFIED, 'Only a doctor with a current licence can issue a prescription.');
+    if (!this.clinicalOpen(session)) throw ConsultationErrors.notActive(session.status);
+    const items = input.items ?? [];
+    if (items.length < 1 || items.length > ConsultationPolicy.MAX_RX_ITEMS) throw ApiException.validation(`Prescribe 1 to ${ConsultationPolicy.MAX_RX_ITEMS} medicines.`, { field: 'items' });
+    const validDays = input.validDays ?? ConsultationPolicy.RX_VALID_DAYS;
+    const issuedAt = new Date();
+    const issued = await this.prescriptions.issue({
+      customerUserId: session.patientUserId,
+      doctorUserId: userId,
+      doctorId: appt.doctor.doctorId,
+      doctorName: appt.doctor.fullName,
+      issuedAt,
+      expiresAt: new Date(issuedAt.getTime() + validDays * DAY),
+      lines: items.map((i) => ({ catalogProductId: i.catalogProductId, quantity: i.quantity, refills: i.refills ?? 0, instructions: i.instructions.trim() })),
+    });
+    const created = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.ePrescription.create({
+        data: {
+          sessionId,
+          doctorId: appt.doctor.doctorId,
+          patientUserId: session.patientUserId,
+          prescriptionId: issued.prescriptionId,
+          issuedAt,
+          items: { validUntil: new Date(issuedAt.getTime() + validDays * DAY).toISOString(), lines: issued.lines } as unknown as Prisma.InputJsonValue,
+        },
+      });
+      await this.audit.record({ actorUserId: userId, action: 'E_PRESCRIPTION_ISSUED', resourceType: 'EPrescription', resourceId: row.id, context: { sessionId, prescriptionId: issued.prescriptionId, medicines: issued.lines.length } }, tx);
+      await this.outbox.write(consultationEvent(ConsultationEventType.PrescriptionIssued, this.payload(session, appt)), tx as never);
+      return row;
+    });
+    return this.ePrescriptionView(created);
+  }
+
+  private ePrescriptionView(e: { id: string; prescriptionId: string | null; issuedAt: Date; items: Prisma.JsonValue }) {
+    const items = (e.items ?? {}) as { validUntil?: string; lines?: Array<{ catalogProductId: string; productName: string; quantity: number; refills: number; instructions: string }> };
+    return { ePrescriptionId: e.id, prescriptionId: e.prescriptionId, issuedAt: e.issuedAt, validUntil: items.validUntil ?? null, items: (items.lines ?? []).map(({ catalogProductId, productName, quantity, refills, instructions }) => ({ catalogProductId, productName, quantity, refills, instructions })) };
+  }
+
+  /** Notes and prescriptions: during the consultation and up to 7 days after it. */
+  private clinicalOpen(session: SessionRow) {
+    if (session.status === 'IN_PROGRESS') return true;
+    return session.status === 'ENDED' && !!session.endedAt && Date.now() <= session.endedAt.getTime() + ConsultationPolicy.NOTES_DAYS_AFTER_END * DAY;
   }
 
   // --- Helpers --------------------------------------------------------------------------------

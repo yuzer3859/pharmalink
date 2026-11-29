@@ -369,3 +369,9 @@ The **strictest audit surface in the platform.** Reuses hash-chained `audit_logs
 - **Notes**: every save is a new version (`supersedesId`), up to 7 days after the end. The doctor sees every version; the patient sees the latest *diagnosis and advice* once the consultation has ended — the clinical notes stay with the doctor.
 - **Video** (Open Question 1): no media provider yet — `POST /consultations/:id/token` answers 503 `VIDEO_UNAVAILABLE`, and consultations run as chat. Media is never stored.
 - Notifications `CONSULT_STARTED` and `CONSULT_ENDED` to the patient; permission `consultation:join:own` (CUSTOMER, DOCTOR).
+
+## As built — Work 178 (e-prescriptions)
+
+- `POST /consultations/:id/e-prescriptions` `{ items: [{ catalogProductId, quantity 1–100, refills 0–5, instructions }], validDays 1–90 (default 30) }` — the consultation's doctor only, with a current licence (`DOCTOR_NOT_VERIFIED` otherwise), during the consultation or up to 7 days after; 1–10 ACTIVE catalogue medicines, each once.
+- Module 05's `DOCTOR_PRESCRIPTION_PORT` registers it as a **Prescription in APPROVED** with `issuedByDoctorId`, the doctor as verifier, no file, and one line per medicine (`remainingDispensable = quantity × (1 + refills)`, single-use without refills). The existing Rx gate, dispensing ledger and anti-reuse controls apply unchanged at checkout (Open Question 3 — e-signature/registration rules — still open).
+- The consultation keeps an immutable `e_prescriptions` row (medicine names, quantities, instructions, valid until) shown to both; a change is a new prescription. `E_PRESCRIPTION_ISSUED` tells the patient.
