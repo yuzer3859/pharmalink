@@ -40,6 +40,7 @@ import type { PharmacyActivatedPayload, PharmacySuspendedPayload } from '../../.
 import type { RxRequestCustomerPayload, RxRequestPharmaciesPayload } from '../../../orders/domain/rx-request-events';
 import type { AppointmentEventPayload } from '../../../doctors/domain/appointment-rules';
 import type { LabEventPayload } from '../../../diagnostics/domain/diagnostics-rules';
+import type { ConsultationEventPayload } from '../../../consultations/domain/consultation-rules';
 import { NotificationData, NotificationTemplateCode } from '../../domain/templates';
 
 /** The currency `WalletMovementPayload.amount` is defined in by Module 07's event contract. */
@@ -462,4 +463,18 @@ export const LabNotifications = {
   // Work 174.
   collectorEnRoute: labIntent(NotificationTemplateCode.LAB_COLLECTOR_EN_ROUTE),
   homeCollectionFailed: labIntent(NotificationTemplateCode.LAB_HOME_COLLECTION_FAILED),
+};
+
+/** Work 177: consultations, to the patient. */
+const consultationIntent =
+  (templateCode: NotificationTemplateCode) =>
+  (p: ConsultationEventPayload, recipientUserId: string): NotificationIntent => ({
+    recipientUserId,
+    templateCode,
+    data: { sessionId: p.sessionId, appointmentId: p.appointmentId, doctorName: p.doctorName },
+  });
+
+export const ConsultationNotifications = {
+  started: consultationIntent(NotificationTemplateCode.CONSULT_STARTED),
+  ended: consultationIntent(NotificationTemplateCode.CONSULT_ENDED),
 };

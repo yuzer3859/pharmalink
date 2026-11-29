@@ -10,6 +10,8 @@ import { DoctorSearchSourceService } from './application/doctor-search-source.se
 import { DOCTOR_SEARCH_SOURCE_PORT } from './application/ports/inbound/doctor-search-source.port';
 import { SlotHorizonJob } from './infrastructure/slot-horizon.job';
 import { BookingService } from './application/booking.service';
+import { DoctorConsultationService } from './application/doctor-consultation.service';
+import { DOCTOR_CONSULTATION_PORT } from './application/ports/inbound/doctor-consultation.port';
 import { DoctorAppointmentsController, FacilityAppointmentsController, PatientAppointmentsController } from './interface/appointment.controllers';
 
 /**
@@ -38,7 +40,9 @@ import { DoctorAppointmentsController, FacilityAppointmentsController, PatientAp
     BookingService,
     { provide: DOCTOR_ADMIN_PORT, useExisting: DoctorService },
     { provide: DOCTOR_SEARCH_SOURCE_PORT, useExisting: DoctorSearchSourceService },
+    DoctorConsultationService,
+    { provide: DOCTOR_CONSULTATION_PORT, useExisting: DoctorConsultationService },
   ],
-  exports: [DOCTOR_ADMIN_PORT, DOCTOR_SEARCH_SOURCE_PORT, SlotHorizonJob],
+  exports: [DOCTOR_ADMIN_PORT, DOCTOR_SEARCH_SOURCE_PORT, DOCTOR_CONSULTATION_PORT, SlotHorizonJob],
 })
 export class DoctorsModule {}

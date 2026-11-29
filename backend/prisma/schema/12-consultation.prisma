@@ -52,7 +52,8 @@ enum DataRequestStatus {
 
 model ConsultationSession {
   id                  String        @id @default(uuid())
-  appointmentId       String
+  /// Work 177: one consultation per appointment.
+  appointmentId       String        @unique
   doctorId            String
   patientUserId       String
   beneficiarySnapshot Json?
@@ -84,6 +85,7 @@ model SessionParticipant {
 
   session ConsultationSession @relation(fields: [sessionId], references: [id])
 
+  @@unique([sessionId, userId])
   @@map("session_participants")
 }
 
@@ -101,6 +103,7 @@ model ConsultationNote {
 
   session ConsultationSession @relation(fields: [sessionId], references: [id])
 
+  @@unique([sessionId, version])
   @@map("consultation_notes")
 }
 
@@ -114,6 +117,7 @@ model ChatMessage {
 
   session ConsultationSession @relation(fields: [sessionId], references: [id])
 
+  @@index([sessionId, sentAt])
   @@map("chat_messages")
 }
 

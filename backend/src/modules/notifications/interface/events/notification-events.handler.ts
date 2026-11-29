@@ -1,6 +1,7 @@
 import { AdminEventType, DisputeUpdatedPayload } from '../../../admin/domain/events';
 import { AppointmentEventType, type AppointmentEventPayload } from '../../../doctors/domain/appointment-rules';
 import { LabEventType, type LabEventPayload } from '../../../diagnostics/domain/diagnostics-rules';
+import { ConsultationEventType, type ConsultationEventPayload } from '../../../consultations/domain/consultation-rules';
 import { ReviewEventType, ReviewModeratedPayload } from '../../../reviews/domain/events';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { DomainEvent } from '../../../../shared/events/domain-event';
@@ -72,6 +73,7 @@ import {
   RxRequestNotifications,
   AppointmentNotifications,
   LabNotifications,
+  ConsultationNotifications,
   PharmacyNotifications,
   PrescriptionNotifications,
 } from '../../application/support/event-notifications';
@@ -201,6 +203,9 @@ export class NotificationEventsHandler implements OnModuleInit {
     this.onEach<LabEventPayload>(LabEventType.SampleRejected, LabNotifications.sampleRejected);
     this.onEach<LabEventPayload>(LabEventType.CollectorEnRoute, LabNotifications.collectorEnRoute);
     this.onEach<LabEventPayload>(LabEventType.HomeCollectionFailed, LabNotifications.homeCollectionFailed);
+    // Work 177: consultations, to the patient.
+    this.onEach<ConsultationEventPayload>(ConsultationEventType.Started, ConsultationNotifications.started);
+    this.onEach<ConsultationEventPayload>(ConsultationEventType.Ended, ConsultationNotifications.ended);
   }
 
   /**

@@ -358,3 +358,14 @@ The **strictest audit surface in the platform.** Reuses hash-chained `audit_logs
 ---
 
 **End of Module 12 design.** Awaiting your approval to proceed. Recommended next module: **Notifications & Communication** — the cross-cutting multi-channel engine (push/FCM, SMS, email, in-app) with templates, preferences, and delivery tracking that every prior module depends on for FR-NOT-01..09 (BRULE-42..44).
+
+---
+
+## As built — Work 177 (consultations)
+
+- **Session**: one per TELEMEDICINE appointment (unique `appointmentId`), opened on first use by the appointment's patient or doctor (`POST /consultations/appointments/:appointmentId`); anyone else gets 404. Module 10 is read through `DOCTOR_CONSULTATION_PORT`, which also moves the appointment to IN_PROGRESS (start) and COMPLETED (end), with status history and audit.
+- **Room**: opens 15 minutes before the start (join, chat); the doctor starts it (until 2 h after the end) and ends it (duration kept). A cancelled, missed or moved appointment cancels a session that has not started.
+- **Chat**: text up to 2,000 characters and/or a file (PDF, JPEG, PNG; signed upload under `doc:consult-chat/<sessionId>/…`), read oldest first with `?after=` for polling; a file opens through a 5-minute link, audited (`CONSULTATION_FILE_OPENED`). Chat is read-only after the end.
+- **Notes**: every save is a new version (`supersedesId`), up to 7 days after the end. The doctor sees every version; the patient sees the latest *diagnosis and advice* once the consultation has ended — the clinical notes stay with the doctor.
+- **Video** (Open Question 1): no media provider yet — `POST /consultations/:id/token` answers 503 `VIDEO_UNAVAILABLE`, and consultations run as chat. Media is never stored.
+- Notifications `CONSULT_STARTED` and `CONSULT_ENDED` to the patient; permission `consultation:join:own` (CUSTOMER, DOCTOR).

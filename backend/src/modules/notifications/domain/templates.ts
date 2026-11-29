@@ -70,6 +70,9 @@ export enum NotificationTemplateCode {
   /** Work 174: home sample collection. */
   LAB_COLLECTOR_EN_ROUTE = 'LAB_COLLECTOR_EN_ROUTE',
   LAB_HOME_COLLECTION_FAILED = 'LAB_HOME_COLLECTION_FAILED',
+  /** Work 177: consultations. */
+  CONSULT_STARTED = 'CONSULT_STARTED',
+  CONSULT_ENDED = 'CONSULT_ENDED',
 }
 
 /** `pharmacy.pharmacy.suspended`'s reason when the licence on file passed its expiry date. */
@@ -704,6 +707,20 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationTemplateCode, TemplateEn
     render: {
       en: (d) => ({ title: 'Your sample could not be collected', body: `${String(d.providerName)} could not collect your sample at home for booking ${String(d.bookingNumber)}: ${String(d.detail)}. Please book again.` }),
       am: (d) => ({ title: 'ናሙናዎ መሰብሰብ አልተቻለም', body: `${String(d.providerName)} ለቀጠሮ ${String(d.bookingNumber)} ናሙናዎን ከቤትዎ መሰብሰብ አልቻለም፦ ${String(d.detail)}። እባክዎ እንደገና ቀጠሮ ይያዙ።` }),
+    },
+  },
+  [NotificationTemplateCode.CONSULT_STARTED]: {
+    category: NotificationCategory.TRANSACTIONAL,
+    render: {
+      en: (d) => ({ title: 'Your doctor is ready', body: `${String(d.doctorName)} has started your online consultation. Open it in the app to join.` }),
+      am: (d) => ({ title: 'ሐኪምዎ ዝግጁ ናቸው', body: `${String(d.doctorName)} የኦንላይን ምክክርዎን ጀምረዋል። ለመቀላቀል በመተግበሪያው ውስጥ ይክፈቱት።` }),
+    },
+  },
+  [NotificationTemplateCode.CONSULT_ENDED]: {
+    category: NotificationCategory.TRANSACTIONAL,
+    render: {
+      en: (d) => ({ title: 'Your consultation has ended', body: `Your consultation with ${String(d.doctorName)} has ended. The doctor's advice is in the app.` }),
+      am: (d) => ({ title: 'ምክክርዎ ተጠናቋል', body: `ከ${String(d.doctorName)} ጋር ያደረጉት ምክክር ተጠናቋል። የሐኪሙ ምክር በመተግበሪያው ውስጥ ይገኛል።` }),
     },
   },
   [NotificationTemplateCode.RX_REQUEST_QUOTED]: {

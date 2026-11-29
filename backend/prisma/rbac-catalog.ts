@@ -183,6 +183,8 @@ export const PERMISSIONS: Array<{
   { key: 'appointment:book:own', resource: 'appointment', action: 'book', scope: 'own' },
   // Work 172 — a patient books, reads and cancels their own lab tests (Module 11).
   { key: 'diagnostics:book:own', resource: 'diagnostics', action: 'book', scope: 'own' },
+  // Work 177 — a patient or a doctor takes part in their own consultations (Module 12).
+  { key: 'consultation:join:own', resource: 'consultation', action: 'join', scope: 'own' },
   // Module 16 Work 82 — seeing the maker-checker queue (`/admin/approvals`). Read and decide share
   // the route; *deciding* a request also needs that action's own permission (e.g.
   // `finance:refund:any`), checked in the command, and never one's own request. ADMIN and
@@ -246,6 +248,8 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'appointment:book:own',
     // Work 172 — book a lab test.
     'diagnostics:book:own',
+    // Work 177 — take part in one's own consultations.
+    'consultation:join:own',
   ],
   PHARMACY_OWNER: [
     'auth:login',
@@ -321,6 +325,8 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'profile:update:own',
     'appointment:manage:own',
     'doctor:manage:own',
+    // Work 177 — run one's own consultations.
+    'consultation:join:own',
   ],
   HOSPITAL_ADMIN: [
     'auth:login',

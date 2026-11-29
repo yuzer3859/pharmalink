@@ -19,6 +19,7 @@ import { DeliveryModule } from './modules/delivery/delivery.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module';
+import { ConsultationsModule } from './modules/consultations/consultations.module';
 
 /**
  * Root module. Phase 0 wires the cross-cutting SharedModule + HealthModule and registers the
@@ -46,6 +47,7 @@ import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module';
     NotificationsModule,
     // Work 172: Module 11, lab bookings.
     DiagnosticsModule,
+    ConsultationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
