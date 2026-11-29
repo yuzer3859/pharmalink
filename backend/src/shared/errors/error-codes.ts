@@ -295,6 +295,10 @@ export enum ErrorCode {
   // Module 11 — Diagnostics (Work 172, module-11 §8).
   PREP_NOT_ACKNOWLEDGED = 'PREP_NOT_ACKNOWLEDGED',
   DIAGNOSTIC_BOOKING_NOT_FOUND = 'DIAGNOSTIC_BOOKING_NOT_FOUND',
+
+  // Module 12 — Consultation & Health Records (Work 177, module-12 §9).
+  CONSULTATION_NOT_FOUND = 'CONSULTATION_NOT_FOUND',
+  SESSION_NOT_ACTIVE = 'SESSION_NOT_ACTIVE',
 }
 
 /** Default HTTP status mapping for each error code. */
@@ -489,4 +493,6 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   [ErrorCode.INVALID_APPOINTMENT_STATE]: 409,
   [ErrorCode.PREP_NOT_ACKNOWLEDGED]: 422,
   [ErrorCode.DIAGNOSTIC_BOOKING_NOT_FOUND]: 404,
+  [ErrorCode.CONSULTATION_NOT_FOUND]: 404,
+  [ErrorCode.SESSION_NOT_ACTIVE]: 409,
 };
