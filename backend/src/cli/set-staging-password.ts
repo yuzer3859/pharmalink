@@ -11,6 +11,7 @@ import {
 import { IUserRepository, USER_REPOSITORY } from '../modules/identity/domain/repositories/user.repository';
 import { PasswordPolicy } from '../modules/identity/domain/value-objects/password-policy';
 import { FIXTURE_ACCOUNTS, FIXTURE_ORGANIZATIONS } from './staging-seed/fixtures';
+import { HEALTHCARE_ACCOUNTS } from './staging-seed/healthcare-fixtures';
 import { EXIT_REFUSED, FixturePasswordStore, runSetStagingPassword } from './staging-seed/set-staging-password.runner';
 import { createStagingContext, StagingRefusedError } from './staging-seed/staging-context';
 import { createTerminalPrompter } from './terminal-prompter';
@@ -64,6 +65,8 @@ async function main(): Promise<void> {
       // (also its pharmacist) in the pharmacy portal, and the two walk drivers in the driver app.
       { email: FIXTURE_ORGANIZATIONS.find((o) => o.key === 'transacting')!.ownerEmail, administrator: false },
       ...FIXTURE_ACCOUNTS.filter((a) => a.key === 'driverCod' || a.key === 'driverWalkSpare').map((a) => ({ email: a.email!, administrator: false })),
+      // Work 183: the hospital's and the lab's administrators (facility portal) and the doctor (doctor portal).
+      ...HEALTHCARE_ACCOUNTS.map((a) => ({ email: a.email, administrator: false })),
     ];
     process.exitCode = await runSetStagingPassword(identityStore(app), io, accounts);
   } finally {

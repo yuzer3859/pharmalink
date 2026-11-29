@@ -5,6 +5,7 @@ import { PrismaService } from '../../shared/prisma/prisma.service';
 import { AuditService } from '../../shared/audit/audit.service';
 import { DOCUMENT_STORAGE_PORT, IDocumentStoragePort } from '../../shared/storage/document-storage.port';
 import { seedSampleDocument } from './sample-document';
+import { HealthcareSeeder } from './healthcare-seeder';
 import { ApproveCatalogProductCommand } from '../../modules/admin/application/commands/approve-catalog-product.command';
 import { ApproveVerificationCommand } from '../../modules/admin/application/commands/approve-verification.command';
 import { RejectCatalogProductCommand } from '../../modules/admin/application/commands/reject-catalog-product.command';
@@ -110,6 +111,8 @@ export class StagingSeeder {
     for (const order of FIXTURE_ORDERS) await this.ensureOrder(order);
     await this.ensureSettlement();
     await this.ensureFeatureFlag();
+    // Work 183: a hospital, a lab and a doctor, for the healthcare modules (09–12).
+    await new HealthcareSeeder(this.app, this.accounts.get('operator')!, this.summary, this.log).run();
     return this.summary;
   }
 
