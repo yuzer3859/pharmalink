@@ -18,6 +18,8 @@ import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import BiotechRoundedIcon from '@mui/icons-material/BiotechRounded';
 import HomeWorkRoundedIcon from '@mui/icons-material/HomeWorkRounded';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import FolderSharedRoundedIcon from '@mui/icons-material/FolderSharedRounded';
 import TwoWheelerRoundedIcon from '@mui/icons-material/TwoWheelerRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
@@ -188,6 +190,9 @@ export const PORTALS: Record<PortalKey, PortalDefinition> = {
     accent: '#6a1b9a',
     nav: [
       { label: 'Appointments', path: 'appointments', icon: EventAvailableRoundedIcon, permission: 'doctor:view', section: OPS },
+      // Work 180: online consultations and the records patients share (Module 12).
+      { label: 'Consultations', path: 'consultations', icon: ForumOutlinedIcon, permission: 'doctor:view', section: OPS },
+      { label: 'Shared records', path: 'records', icon: FolderSharedRoundedIcon, permission: 'doctor:view', section: OPS },
       { label: 'Schedule', path: 'schedule', icon: CalendarMonthRoundedIcon, permission: 'doctor:view', section: OPS },
       { label: 'Availability', path: 'availability', icon: ScheduleRoundedIcon, permission: 'doctor:view', section: OPS },
       { label: 'Profile', path: 'profile', icon: MedicalServicesRoundedIcon, permission: 'doctor:view', section: OPS },

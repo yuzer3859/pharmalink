@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatusChip } from '@/components/common/StatusChip';
 import { useNotify } from '@/context/NotificationContext';
@@ -20,6 +21,7 @@ const KEY = ['doctor', 'appointments'] as const;
  */
 export function DoctorAppointmentsPage() {
   const portal = usePortal();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const notify = useNotify();
   const [from, setFrom] = useState(localToday());
@@ -104,6 +106,11 @@ export function DoctorAppointmentsPage() {
                         ) : null}
                       </Box>
                       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+                        {a.appointmentType === 'TELEMEDICINE' && ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS', 'COMPLETED'].includes(a.status) ? (
+                          <Button size="small" variant="outlined" onClick={() => navigate(`${portal.basePath}/consultations?appointment=${a.appointmentId}`)}>
+                            Open consultation
+                          </Button>
+                        ) : null}
                         {a.status === 'CONFIRMED' && checkInOpen ? (
                           <Button size="small" variant="outlined" disabled={act.isPending} onClick={() => act.mutate({ id: a.appointmentId, action: 'check-in' })}>
                             Check in
