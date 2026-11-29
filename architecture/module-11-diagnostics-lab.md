@@ -341,3 +341,11 @@ Reuses hash-chained `audit_logs`; `booking_status_history`, `result_access_log`,
 - **Results** (Open Question 3 → both): per test, a file (signed upload under `doc:lab-result/<bookingId>/…`, checked as stored and for this booking) and/or analyte values (name, value, unit, reference range, flag). Each issue is an immutable version; a correction marks the previous version AMENDED and sets `supersedesId`. The booking becomes RESULT_READY once every non-cancelled test has a result.
 - **Release** (Open Question 2 → direct): results go to the patient on issue (`LAB_RESULT_READY`, `LAB_RESULT_AMENDED`). The patient sees only the current version (`corrected` when version > 1).
 - **Access**: result files open only through 5-minute signed links; every open writes `result_access_log` (role PATIENT or LAB, VIEW/ALLOW) and audit `LAB_RESULT_OPENED`. Another patient or lab gets 404.
+
+## As built — Work 174 (home sample collection)
+
+- **Model** (Open Question 1 → provider-staffed first): the lab's own people collect. Platform dispatch through Module 08 stays for later; the `deliveryJobId` column is kept for it.
+- **Windows**: a slot has a `mode` (AT_CENTER or HOME_COLLECTION; unique per location, mode and start). Home windows are created like centre times with `mode: HOME_COLLECTION`, from a location that is on the map; `GET /diagnostics/providers/:id/slots?mode=HOME_COLLECTION` lists them.
+- **Booking**: a home window needs `addressId`, one of the patient's saved addresses (own read port into Module 02, ADR-002), on the map and within 15 km (`LabPolicy.HOME_RADIUS_KM`) of the branch; only LAB_TEST and SCREENING_PACKAGE (imaging is centre-only). The address is snapshotted on `home_collections`. Paid to the collector.
+- **Visit**: SCHEDULED → COLLECTOR_ASSIGNED (one of the lab's people; default the caller) → EN_ROUTE (at most 2 h before the window; the patient is told, `LAB_COLLECTOR_EN_ROUTE`) → COLLECTED (booking SAMPLE_COLLECTED) → DROPPED_AT_LAB (booking PROCESSING); or FAILED with a reason (booking NO_SHOW, `LAB_HOME_COLLECTION_FAILED`). Centre steps (check-in, collect, processing, no-show) are refused for home bookings. A patient can cancel until the collector sets off (and up to 2 h before).
+- **Collectors' list**: `GET /provider/diagnostics/home-visits?date&mine=true`, with address, tests, patient phone and collector.

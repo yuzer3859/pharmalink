@@ -23,13 +23,16 @@ export interface SlotBatch {
   intervalMinutes: number;
   /** How many patients each time takes (a lab runs tests in parallel). */
   capacity: number;
+  /** Work 174: HOME_COLLECTION windows are visits by the lab's collectors, leaving from this location. */
+  mode?: 'AT_CENTER' | 'HOME_COLLECTION';
 }
 
 /**
  * Work 172: a lab's at-centre capacity slots (module-11 §5.3, §7). A lab creates them in batches
  * — dates, weekdays, hours, interval and how many patients each takes — at one of its locations,
  * in Ethiopian local time. A slot is unique per location and start; creating the same times again
- * changes nothing. Booking takes one place with a single conditional update
+ * changes nothing. Work 174: a slot is either an at-centre time or a home-collection window (the
+ * lab's collectors leave from that location); the two are listed and booked separately. Booking takes one place with a single conditional update
  * (`bookedCount < capacity`), and the database refuses more bookings than capacity.
  */
 @Injectable()
@@ -60,7 +63,11 @@ export class LabSlotsService {
     const now = new Date();
     if (localInstant(batch.toDate, batch.endTime) <= now) throw ApiException.validation('These times are all in the past.', { field: 'toDate' });
 
-    const data: Array<{ providerId: string; locationId: string; startAt: Date; endAt: Date; capacity: number }> = [];
+    const mode = batch.mode ?? 'AT_CENTER';
+    if (mode === 'HOME_COLLECTION' && (location.lat == null || location.lng == null)) {
+      throw ApiException.businessRule('Set this location on the map before offering home collection from it.', { code: 'LOCATION_NOT_ON_MAP' });
+    }
+    const data: Array<{ providerId: string; locationId: string; mode: 'AT_CENTER' | 'HOME_COLLECTION'; startAt: Date; endAt: Date; capacity: number }> = [];
     const weekdays = new Set(batch.weekdays);
     for (const date of dates(localInstant(batch.fromDate, '12:00'), span)) {
       if (!weekdays.has(weekdayOf(date))) continue;
@@ -68,26 +75,26 @@ export class LabSlotsService {
         const hhmm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
         const startAt = localInstant(date, hhmm);
         if (startAt <= now) continue;
-        data.push({ providerId: lab.providerId, locationId: location.locationId, startAt, endAt: new Date(startAt.getTime() + batch.intervalMinutes * 60_000), capacity: batch.capacity });
+        data.push({ providerId: lab.providerId, locationId: location.locationId, mode, startAt, endAt: new Date(startAt.getTime() + batch.intervalMinutes * 60_000), capacity: batch.capacity });
       }
     }
     if (data.length > LabPolicy.MAX_SLOTS_PER_REQUEST) throw ApiException.validation(`That makes ${data.length} times; create at most ${LabPolicy.MAX_SLOTS_PER_REQUEST} at once.`, { field: 'intervalMinutes' });
     const { count } = await this.prisma.diagnosticSlot.createMany({ data, skipDuplicates: true });
-    await this.audit.record({ actorUserId: userId, action: 'LAB_SLOTS_CREATED', resourceType: 'HealthcareProvider', resourceId: lab.providerId, context: { locationId: location.locationId, created: count, asked: data.length } });
+    await this.audit.record({ actorUserId: userId, action: 'LAB_SLOTS_CREATED', resourceType: 'HealthcareProvider', resourceId: lab.providerId, context: { locationId: location.locationId, mode, created: count, asked: data.length } });
     return { created: count, alreadyThere: data.length - count };
   }
 
-  async labSlots(userId: string, input: { from?: Date; to?: Date; locationId?: string }) {
+  async labSlots(userId: string, input: { from?: Date; to?: Date; locationId?: string; mode?: 'AT_CENTER' | 'HOME_COLLECTION' }) {
     const lab = await this.callerLab(userId, false);
     const from = input.from ?? new Date(Date.now() - DAY_MS);
     const to = input.to ?? new Date(from.getTime() + 14 * DAY_MS);
     this.checkRange(from, to);
     const rows = await this.prisma.diagnosticSlot.findMany({
-      where: { providerId: lab.providerId, startAt: { gte: from, lt: to }, ...(input.locationId ? { locationId: input.locationId } : {}) },
+      where: { providerId: lab.providerId, startAt: { gte: from, lt: to }, ...(input.locationId ? { locationId: input.locationId } : {}), ...(input.mode ? { mode: input.mode } : {}) },
       orderBy: [{ startAt: 'asc' }, { locationId: 'asc' }],
       take: 2000,
     });
-    return rows.map((s) => ({ slotId: s.id, locationId: s.locationId, startAt: s.startAt, endAt: s.endAt, capacity: s.capacity, bookedCount: s.bookedCount, status: s.status }));
+    return rows.map((s) => ({ slotId: s.id, locationId: s.locationId, mode: s.mode, startAt: s.startAt, endAt: s.endAt, capacity: s.capacity, bookedCount: s.bookedCount, status: s.status }));
   }
 
   /** Block or open a future slot; blocking keeps its bookings, only stops new ones. */
@@ -115,7 +122,7 @@ export class LabSlotsService {
   }
 
   /** What a patient can book at an eligible lab: OPEN future slots with places left. */
-  async openSlots(providerId: string, input: { from?: Date; to?: Date; locationId?: string }) {
+  async openSlots(providerId: string, input: { from?: Date; to?: Date; locationId?: string; mode?: 'AT_CENTER' | 'HOME_COLLECTION' }) {
     const [lab] = await this.facilities.summaries([providerId]);
     if (!lab?.eligible || !LAB_PROVIDER_TYPES.includes(lab.type)) throw new ApiException(ErrorCode.PROVIDER_NOT_FOUND, 'Healthcare provider not found.');
     const now = new Date();
@@ -123,7 +130,7 @@ export class LabSlotsService {
     const to = input.to ?? new Date(from.getTime() + 14 * DAY_MS);
     this.checkRange(from, to);
     const rows = await this.prisma.diagnosticSlot.findMany({
-      where: { providerId, status: 'OPEN', startAt: { gte: new Date(Math.max(from.getTime(), now.getTime() + LabPolicy.MIN_LEAD_MINUTES * 60_000)), lt: to }, ...(input.locationId ? { locationId: input.locationId } : {}) },
+      where: { providerId, mode: input.mode ?? 'AT_CENTER', status: 'OPEN', startAt: { gte: new Date(Math.max(from.getTime(), now.getTime() + LabPolicy.MIN_LEAD_MINUTES * 60_000)), lt: to }, ...(input.locationId ? { locationId: input.locationId } : {}) },
       orderBy: { startAt: 'asc' },
       take: 1000,
     });
@@ -131,7 +138,7 @@ export class LabSlotsService {
     for (const id of new Set(rows.map((r) => r.locationId))) names.set(id, (await this.facilities.locationOf(id))?.name ?? '');
     return rows
       .filter((s) => s.bookedCount < s.capacity && names.get(s.locationId))
-      .map((s) => ({ slotId: s.id, startAt: s.startAt, endAt: s.endAt, placesLeft: s.capacity - s.bookedCount, location: { locationId: s.locationId, name: names.get(s.locationId) as string } }));
+      .map((s) => ({ slotId: s.id, mode: s.mode, startAt: s.startAt, endAt: s.endAt, placesLeft: s.capacity - s.bookedCount, location: { locationId: s.locationId, name: names.get(s.locationId) as string } }));
   }
 
   private checkRange(from: Date, to: Date) {

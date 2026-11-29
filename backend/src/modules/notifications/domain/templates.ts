@@ -67,6 +67,9 @@ export enum NotificationTemplateCode {
   LAB_RESULT_READY = 'LAB_RESULT_READY',
   LAB_RESULT_AMENDED = 'LAB_RESULT_AMENDED',
   LAB_SAMPLE_REJECTED = 'LAB_SAMPLE_REJECTED',
+  /** Work 174: home sample collection. */
+  LAB_COLLECTOR_EN_ROUTE = 'LAB_COLLECTOR_EN_ROUTE',
+  LAB_HOME_COLLECTION_FAILED = 'LAB_HOME_COLLECTION_FAILED',
 }
 
 /** `pharmacy.pharmacy.suspended`'s reason when the licence on file passed its expiry date. */
@@ -687,6 +690,20 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationTemplateCode, TemplateEn
     render: {
       en: (d) => ({ title: 'Please give a new sample', body: `${String(d.providerName)} could not use your sample for booking ${String(d.bookingNumber)}: ${String(d.detail)}. Please book again.` }),
       am: (d) => ({ title: 'እባክዎ አዲስ ናሙና ይስጡ', body: `${String(d.providerName)} ለቀጠሮ ${String(d.bookingNumber)} የሰጡትን ናሙና መጠቀም አልቻለም፦ ${String(d.detail)}። እባክዎ እንደገና ቀጠሮ ይያዙ።` }),
+    },
+  },
+  [NotificationTemplateCode.LAB_COLLECTOR_EN_ROUTE]: {
+    category: NotificationCategory.TRANSACTIONAL,
+    render: {
+      en: (d) => ({ title: 'Your sample collector is on the way', body: `${String(d.providerName)}'s collector has set off for your home visit (booking ${String(d.bookingNumber)}). Please keep your phone with you.` }),
+      am: (d) => ({ title: 'ናሙና ሰብሳቢዎ በመንገድ ላይ ነው', body: `የ${String(d.providerName)} ናሙና ሰብሳቢ ወደ ቤትዎ ጉብኝት (ቀጠሮ ${String(d.bookingNumber)}) ተነስቷል። እባክዎ ስልክዎን ይዘው ይቆዩ።` }),
+    },
+  },
+  [NotificationTemplateCode.LAB_HOME_COLLECTION_FAILED]: {
+    category: NotificationCategory.TRANSACTIONAL,
+    render: {
+      en: (d) => ({ title: 'Your sample could not be collected', body: `${String(d.providerName)} could not collect your sample at home for booking ${String(d.bookingNumber)}: ${String(d.detail)}. Please book again.` }),
+      am: (d) => ({ title: 'ናሙናዎ መሰብሰብ አልተቻለም', body: `${String(d.providerName)} ለቀጠሮ ${String(d.bookingNumber)} ናሙናዎን ከቤትዎ መሰብሰብ አልቻለም፦ ${String(d.detail)}። እባክዎ እንደገና ቀጠሮ ይያዙ።` }),
     },
   },
   [NotificationTemplateCode.RX_REQUEST_QUOTED]: {

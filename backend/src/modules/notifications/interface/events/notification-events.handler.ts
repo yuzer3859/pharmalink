@@ -199,6 +199,8 @@ export class NotificationEventsHandler implements OnModuleInit {
     this.onEach<LabEventPayload>(LabEventType.ResultReady, LabNotifications.resultReady);
     this.onEach<LabEventPayload>(LabEventType.ResultAmended, LabNotifications.resultAmended);
     this.onEach<LabEventPayload>(LabEventType.SampleRejected, LabNotifications.sampleRejected);
+    this.onEach<LabEventPayload>(LabEventType.CollectorEnRoute, LabNotifications.collectorEnRoute);
+    this.onEach<LabEventPayload>(LabEventType.HomeCollectionFailed, LabNotifications.homeCollectionFailed);
   }
 
   /**
