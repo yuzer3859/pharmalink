@@ -320,3 +320,10 @@ Search is low-sensitivity (public discovery), so **operational analytics** domin
 ---
 
 **End of Module 14 design.** Awaiting your approval to proceed. Recommended next module: **Reviews & Ratings** — post-transaction ratings for pharmacies, doctors, providers, and delivery, feeding the rating signals this search module ranks on (FR-REV, BRULE-45..47), with moderation and verified-purchase enforcement.
+
+---
+
+## As built — Work 182 (one search across everything, §3.2)
+
+- `GET /search?q&lat&lng&size` (public, `size` 1–10, default 5): runs the medicine, pharmacy, doctor, provider and diagnostic-service searches together, page 1 each, with the same typo tolerance, and returns `groups.{medicines,pharmacies,doctors,providers,services}` with `items` and `total`, the overall `total`, `match` (EXACT when any group matched as typed, SIMILAR when only close spellings did) and `didYouMean`. The query is logged once (`search_query_log.entityType` null) rather than once per group, so popular searches stay honest.
+- The customer app's search page keeps medicines as its list and shows an **Also found** panel — doctors, hospitals and labs, and lab tests for the same words, three each, with "See all" to the doctors, care and diagnostics pages.

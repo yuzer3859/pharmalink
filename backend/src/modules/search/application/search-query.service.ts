@@ -258,7 +258,7 @@ export class SearchQueryService {
    * Work 158: the words as typed first; when they match nothing, close spellings
    * (`word_similarity` over the trigram-indexed text), ranked by closeness.
    */
-  async medicines(input: MedicineSearchInput): Promise<SearchPage<MedicineHit>> {
+  async medicines(input: MedicineSearchInput, log = true): Promise<SearchPage<MedicineHit>> {
     const started = Date.now();
     const tsq = toPrefixTsQuery(input.q);
     const normalized = normalizeQuery(input.q);
@@ -268,7 +268,7 @@ export class SearchQueryService {
       match = similarMatch(normalized);
       page = await this.medicinesMatching(input, match);
     }
-    await this.logQuery('PRODUCT', input.page, normalized, input.q, page.total, started);
+    if (log) await this.logQuery('PRODUCT', input.page, normalized, input.q, page.total, started);
     const best = match?.mode === 'SIMILAR' ? page.items[0] : undefined;
     return {
       items: page.items,
@@ -360,7 +360,7 @@ export class SearchQueryService {
   }
 
   /** Work 158: like medicines, the name as typed first, then close spellings. */
-  async pharmacies(input: { q?: string; geo?: GeoFilter; page: number; size: number }): Promise<SearchPage<PharmacyHit>> {
+  async pharmacies(input: { q?: string; geo?: GeoFilter; page: number; size: number }, log = true): Promise<SearchPage<PharmacyHit>> {
     const started = Date.now();
     const tsq = toPrefixTsQuery(input.q);
     const normalized = normalizeQuery(input.q);
@@ -370,7 +370,7 @@ export class SearchQueryService {
       match = similarMatch(normalized);
       page = await this.pharmaciesMatching(input, match);
     }
-    await this.logQuery('PHARMACY', input.page, normalized, input.q, page.total, started);
+    if (log) await this.logQuery('PHARMACY', input.page, normalized, input.q, page.total, started);
     return {
       items: page.items,
       total: page.total,
@@ -420,7 +420,7 @@ export class SearchQueryService {
    * department, service or city — typo-tolerant like medicines. With a location: within the
    * radius of the provider's primary location, nearest first; without: best rated, then name.
    */
-  async providers(input: ProviderSearchInput): Promise<SearchPage<ProviderHit>> {
+  async providers(input: ProviderSearchInput, log = true): Promise<SearchPage<ProviderHit>> {
     const started = Date.now();
     const tsq = toPrefixTsQuery(input.q);
     const normalized = normalizeQuery(input.q);
@@ -430,7 +430,7 @@ export class SearchQueryService {
       match = similarMatch(normalized);
       page = await this.providersMatching(input, match);
     }
-    await this.logQuery('PROVIDER', input.page, normalized, input.q, page.total, started);
+    if (log) await this.logQuery('PROVIDER', input.page, normalized, input.q, page.total, started);
     return {
       ...page,
       page: input.page,
@@ -495,7 +495,7 @@ export class SearchQueryService {
    * compare price and distance. Sort: `price` (cheapest first, unknown prices last), `distance`
    * (needs a location), or relevance (the default; nearest first with a location).
    */
-  async services(input: ServiceSearchInput): Promise<SearchPage<ServiceHit>> {
+  async services(input: ServiceSearchInput, log = true): Promise<SearchPage<ServiceHit>> {
     const started = Date.now();
     const tsq = toPrefixTsQuery(input.q);
     const normalized = normalizeQuery(input.q);
@@ -505,7 +505,7 @@ export class SearchQueryService {
       match = similarMatch(normalized);
       page = await this.servicesMatching(input, match);
     }
-    await this.logQuery('DIAGNOSTIC_SERVICE', input.page, normalized, input.q, page.total, started);
+    if (log) await this.logQuery('DIAGNOSTIC_SERVICE', input.page, normalized, input.q, page.total, started);
     return {
       ...page,
       page: input.page,
@@ -565,7 +565,7 @@ export class SearchQueryService {
    * filters for specialty, facility and telemedicine. Sort: `next_available` (the soonest open
    * slot first; the default), `rating`, or nearest first with a location.
    */
-  async doctors(input: DoctorSearchInput): Promise<SearchPage<DoctorHit>> {
+  async doctors(input: DoctorSearchInput, log = true): Promise<SearchPage<DoctorHit>> {
     const started = Date.now();
     const tsq = toPrefixTsQuery(input.q);
     const normalized = normalizeQuery(input.q);
@@ -575,7 +575,7 @@ export class SearchQueryService {
       match = similarMatch(normalized);
       page = await this.doctorsMatching(input, match);
     }
-    await this.logQuery('DOCTOR', input.page, normalized, input.q, page.total, started);
+    if (log) await this.logQuery('DOCTOR', input.page, normalized, input.q, page.total, started);
     return {
       ...page,
       page: input.page,
@@ -644,6 +644,41 @@ export class SearchQueryService {
    * and pharmacies whose names start with them or are spelt close to them.
    */
   async suggest(q: string, limit: number): Promise<Suggestion[]> {
+    return this.suggestions(q, limit);
+  }
+
+  /**
+   * Work 182: one search across everything (module-14 §3.2): the first few medicines,
+   * pharmacies, doctors, hospitals and labs, and tests, each from its own search with the same
+   * typo tolerance, with each group's total so the app can offer "See all". Logged once, not once
+   * per group, so a unified search counts once in popular searches.
+   */
+  async everything(input: { q: string; geo?: GeoFilter; size: number }) {
+    const started = Date.now();
+    const base = { q: input.q, geo: input.geo, page: 1, size: input.size };
+    const [medicines, pharmacies, doctors, providers, services] = await Promise.all([
+      this.medicines(base, false),
+      this.pharmacies(base, false),
+      this.doctors(base, false),
+      this.providers(base, false),
+      this.services(base, false),
+    ]);
+    const all = [medicines, pharmacies, doctors, providers, services];
+    const total = all.reduce((sum, g) => sum + g.total, 0);
+    await this.logQuery(null, 1, normalizeQuery(input.q), input.q, total, started);
+    const exact = all.some((g) => g.match === 'EXACT' && g.total > 0);
+    const similar = all.find((g) => g.match === 'SIMILAR' && g.total > 0 && g.didYouMean);
+    const strip = <T>(g: SearchPage<T>) => ({ items: g.items, total: g.total, match: g.match });
+    return {
+      q: input.q,
+      total,
+      match: total === 0 ? null : exact ? ('EXACT' as const) : ('SIMILAR' as const),
+      didYouMean: exact ? null : (similar?.didYouMean ?? null),
+      groups: { medicines: strip(medicines), pharmacies: strip(pharmacies), doctors: strip(doctors), providers: strip(providers), services: strip(services) },
+    };
+  }
+
+  private async suggestions(q: string, limit: number): Promise<Suggestion[]> {
     const normalized = normalizeQuery(q);
     const tsq = toPrefixTsQuery(q);
     if (!normalized || !tsq) return [];
@@ -696,7 +731,7 @@ export class SearchQueryService {
    * that identifies the person is kept. A failure here never fails the search.
    */
   private async logQuery(
-    entityType: 'PRODUCT' | 'PHARMACY' | 'PROVIDER' | 'DIAGNOSTIC_SERVICE' | 'DOCTOR',
+    entityType: 'PRODUCT' | 'PHARMACY' | 'PROVIDER' | 'DIAGNOSTIC_SERVICE' | 'DOCTOR' | null,
     page: number,
     normalized: string | null,
     raw: string | undefined,

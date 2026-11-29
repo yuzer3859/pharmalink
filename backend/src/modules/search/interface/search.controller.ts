@@ -12,6 +12,7 @@ import {
   SearchServicesQueryDto,
   SearchSuggestQueryDto,
   SearchTrendingQueryDto,
+  SearchEverythingQueryDto,
 } from './search.dto';
 
 function geoOf(dto: { lat?: number; lng?: number; radiusKm?: number }): GeoFilter | undefined {
@@ -111,6 +112,12 @@ export class SearchController {
       page: dto.page ?? 1,
       size: dto.size ?? 20,
     });
+  }
+
+  /** Work 182: one search across medicines, pharmacies, doctors, providers and tests. */
+  @Get()
+  everything(@Query() dto: SearchEverythingQueryDto) {
+    return this.search.everything({ q: dto.q, geo: geoOf(dto), size: dto.size ?? 5 });
   }
 
   /** Work 158: popular searches, products and pharmacies to offer while the customer types. */
