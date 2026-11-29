@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, Pill, Stethoscope, FlaskConical, Truck, Palette,
   Search, Bell, Moon, Sun, ShoppingBag, Menu, X, ShieldAlert, Upload,
-  LogIn, LogOut, UserPlus, UserRound, Send, Building2, CalendarCheck, ClipboardList,
+  LogIn, LogOut, UserPlus, UserRound, Send, Building2, CalendarCheck, ClipboardList, FolderHeart,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../lib/theme'
@@ -25,6 +25,7 @@ const nav = [
   { to: '/diagnostics', labelKey: 'layout.nav.diagnostics', icon: FlaskConical },
   { to: '/appointments', labelKey: 'layout.nav.appointments', icon: CalendarCheck },
   { to: '/lab-tests', labelKey: 'layout.nav.labTests', icon: ClipboardList },
+  { to: '/records', labelKey: 'layout.nav.records', icon: FolderHeart },
   { to: '/orders', labelKey: 'layout.nav.orders', icon: Truck },
   // The design system page is for the team and stays in English.
   { to: '/design-system', label: 'Design system', icon: Palette },

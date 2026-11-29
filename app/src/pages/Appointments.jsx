@@ -88,6 +88,9 @@ export default function Appointments() {
                 {a.appointmentType === 'TELEMEDICINE' ? t('doctors.video') : [a.location?.name, a.location?.providerName, a.location?.city].filter(Boolean).join(', ')}
               </p>
               {a.fee !== null && <p className="text-caption text-muted">{t('doctors.feeAtVisit', { fee: formatMinorUnits(a.fee, a.currency) })}</p>}
+              {a.appointmentType === 'TELEMEDICINE' && ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS', 'COMPLETED'].includes(a.status) && (
+                <Button as={Link} to={`/consultations/${a.appointmentId}`} size="sm">{t('consult.open')}</Button>
+              )}
               {a.canChange && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button as={Link} to={`/doctors/${a.doctor.doctorId}?reschedule=${a.appointmentId}`} variant="secondary" size="sm">{t('appointments.move')}</Button>
