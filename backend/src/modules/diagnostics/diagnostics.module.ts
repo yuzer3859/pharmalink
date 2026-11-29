@@ -5,6 +5,8 @@ import { LabBookingService } from './application/lab-booking.service';
 import { LabSlotsService } from './application/lab-slots.service';
 import { LabResultsService } from './application/lab-results.service';
 import { HomeCollectionService } from './application/home-collection.service';
+import { LabRecordsService } from './application/lab-records.service';
+import { LAB_RECORDS_PORT } from './application/ports/inbound/lab-records.port';
 import { LAB_PATIENT_ADDRESS_PORT } from './application/ports/patient-address.port';
 import { LabPatientAddressAdapter } from './infrastructure/patient-address.adapter';
 import { LabDiscoveryController, LabPortalController, PatientLabBookingsController } from './interface/diagnostics.controllers';
@@ -18,7 +20,7 @@ import { LabDiscoveryController, LabPortalController, PatientLabBookingsControll
 @Module({
   imports: [IdentityModule, ProviderDirectoryModule],
   controllers: [LabPortalController, LabDiscoveryController, PatientLabBookingsController],
-  providers: [LabSlotsService, LabBookingService, LabResultsService, HomeCollectionService, { provide: LAB_PATIENT_ADDRESS_PORT, useClass: LabPatientAddressAdapter }],
-  exports: [LabBookingService],
+  providers: [LabSlotsService, LabBookingService, LabResultsService, HomeCollectionService, { provide: LAB_PATIENT_ADDRESS_PORT, useClass: LabPatientAddressAdapter }, { provide: LAB_RECORDS_PORT, useClass: LabRecordsService }],
+  exports: [LabBookingService, LAB_RECORDS_PORT],
 })
 export class DiagnosticsModule {}

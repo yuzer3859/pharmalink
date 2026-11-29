@@ -185,6 +185,10 @@ export const PERMISSIONS: Array<{
   { key: 'diagnostics:book:own', resource: 'diagnostics', action: 'book', scope: 'own' },
   // Work 177 — a patient or a doctor takes part in their own consultations (Module 12).
   { key: 'consultation:join:own', resource: 'consultation', action: 'join', scope: 'own' },
+  // Work 179 — a patient keeps their health records and decides who sees them; a doctor reads a
+  // patient's records only while the patient shares them (Module 12, BRULE-39).
+  { key: 'records:manage:own', resource: 'records', action: 'manage', scope: 'own' },
+  { key: 'records:read:shared', resource: 'records', action: 'read' },
   // Module 16 Work 82 — seeing the maker-checker queue (`/admin/approvals`). Read and decide share
   // the route; *deciding* a request also needs that action's own permission (e.g.
   // `finance:refund:any`), checked in the command, and never one's own request. ADMIN and
@@ -250,6 +254,8 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'diagnostics:book:own',
     // Work 177 — take part in one's own consultations.
     'consultation:join:own',
+    // Work 179 — one's own health records and who may see them.
+    'records:manage:own',
   ],
   PHARMACY_OWNER: [
     'auth:login',
@@ -327,6 +333,8 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'doctor:manage:own',
     // Work 177 — run one's own consultations.
     'consultation:join:own',
+    // Work 179 — read the records patients share with this doctor.
+    'records:read:shared',
   ],
   HOSPITAL_ADMIN: [
     'auth:login',

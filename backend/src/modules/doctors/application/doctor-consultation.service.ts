@@ -30,6 +30,29 @@ export class DoctorConsultationService implements IDoctorConsultationPort {
     };
   }
 
+  async appointmentsOf(patientUserId: string): Promise<ConsultationAppointment[]> {
+    const rows = await this.prisma.appointment.findMany({
+      where: { patientUserId, status: { notIn: ['PENDING_PAYMENT', 'EXPIRED', 'RESCHEDULED'] } },
+      include: { doctor: true },
+      orderBy: { scheduledStart: 'desc' },
+      take: 500,
+    });
+    return rows.map((row) => ({
+      appointmentId: row.id,
+      appointmentType: row.appointmentType as ConsultationAppointment['appointmentType'],
+      status: row.status,
+      scheduledStart: row.scheduledStart,
+      scheduledEnd: row.scheduledEnd,
+      patientUserId: row.patientUserId,
+      doctor: doctorView(row.doctor as DoctorRow),
+    }));
+  }
+
+  async doctorById(doctorId: string) {
+    const d = await this.prisma.doctorProfile.findFirst({ where: { id: doctorId, deletedAt: null } });
+    return d ? doctorView(d as DoctorRow) : null;
+  }
+
   async doctorOfUser(userId: string) {
     const d = await this.prisma.doctorProfile.findFirst({ where: { userId, deletedAt: null } });
     return d ? doctorView(d as DoctorRow) : null;

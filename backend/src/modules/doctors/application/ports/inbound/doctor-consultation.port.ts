@@ -28,6 +28,10 @@ export interface IDoctorConsultationPort {
   appointment(appointmentId: string): Promise<ConsultationAppointment | null>;
   /** The doctor profile of an account, or null. */
   doctorOfUser(userId: string): Promise<ConsultationAppointment['doctor'] | null>;
+  /** Work 179: a doctor by profile id (for record consent), or null. */
+  doctorById(doctorId: string): Promise<ConsultationAppointment['doctor'] | null>;
   markInProgress(appointmentId: string, doctorUserId: string): Promise<void>;
   markCompleted(appointmentId: string, doctorUserId: string): Promise<void>;
+  /** Work 179: a patient's appointments (newest first), for the health-records timeline. */
+  appointmentsOf(patientUserId: string): Promise<ConsultationAppointment[]>;
 }
