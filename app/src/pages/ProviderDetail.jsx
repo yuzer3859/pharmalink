@@ -6,6 +6,7 @@ import { PageHero } from '../components/PageHero'
 import { formatMinorUnits } from '../lib/utils'
 import { mapLink, useCare } from '../care/careService'
 import { useDoctors } from '../doctors/doctorsService'
+import { LAB_TYPES } from '../labs/labsService'
 import { providerTypeLabel } from './Care'
 import { t } from '../auth/strings'
 
@@ -27,7 +28,7 @@ function Hours({ hours }) {
 /**
  * Work 165: a provider's public page — what it is, how to reach it, its locations with opening
  * hours, emergency service, facilities and a map link, its departments, and the tests it offers
- * with price and preparation. Booking online comes with Modules 10 and 11.
+ * with price and preparation. Work 176: a lab's page leads to booking its tests.
  */
 export default function ProviderDetail() {
   const { id } = useParams()
@@ -157,7 +158,14 @@ export default function ProviderDetail() {
 
       {p.services.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-h3 text-fg">{t('care.services')}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-h3 text-fg">{t('care.services')}</h2>
+            {LAB_TYPES.includes(p.type) && (
+              <Button as={Link} to={`/care/${p.providerId}/book`} size="sm">
+                <FlaskConical className="h-4 w-4" aria-hidden="true" /> {t('labs.bookTests')}
+              </Button>
+            )}
+          </div>
           <div className="space-y-2">
             {p.services.map((s) => (
               <Card key={s.serviceId} className="flex items-start gap-3 p-4">
@@ -170,7 +178,7 @@ export default function ProviderDetail() {
               </Card>
             ))}
           </div>
-          <p className="text-caption text-subtle">{t('care.bookingLater')}</p>
+          {!LAB_TYPES.includes(p.type) && <p className="text-caption text-subtle">{t('care.bookingLater')}</p>}
         </section>
       )}
     </div>

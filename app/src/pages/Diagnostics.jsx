@@ -140,6 +140,8 @@ export default function Diagnostics() {
                           <Badge>{t(`diagnostics.kind.${s.serviceType}`)}</Badge>
                         </div>
                         <Link to={`/care/${s.provider.providerId}`} className="text-caption font-semibold text-brand-600">{s.provider.name}</Link>
+                        {' · '}
+                        <Link to={`/care/${s.provider.providerId}/book`} className="text-caption font-semibold text-brand-600">{t('labs.bookTests')}</Link>
                         <p className="text-caption text-muted">{[s.locationName, s.city, distance ? t('care.away', { distance }) : null].filter(Boolean).join(' · ')}</p>
                         {s.preparationInstructions && <p className="mt-1 text-caption text-subtle">{t('diagnostics.prepare', { text: s.preparationInstructions })}</p>}
                       </div>
@@ -156,7 +158,6 @@ export default function Diagnostics() {
                 <Button variant="ghost" size="sm" disabled={filters.page >= pages} onClick={() => update({ page: filters.page + 1 }, { resetPage: false })}>{t('common.next')}</Button>
               </div>
             )}
-            <p className="text-caption text-subtle">{t('care.bookingLater')}</p>
           </div>
         )}
       </section>
