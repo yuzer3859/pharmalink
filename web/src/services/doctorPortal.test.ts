@@ -63,7 +63,7 @@ describe('the doctor portal (Work 170)', () => {
   it('sends doctors to their own portal, named Doctor, with its pages', () => {
     expect(toAuthUser(doctor(['auth:login', 'doctor:manage:own', 'appointment:book:own']))).toMatchObject({ portal: 'doctor', roleName: 'Doctor', permissions: ['doctor:view', 'doctor:manage'] });
     expect(toAuthUser(doctor(['auth:login'])).permissions).toEqual([]);
-    expect(PORTALS.doctor.nav.map((i) => i.path)).toEqual(['appointments', 'schedule', 'availability', 'profile']);
+    expect(PORTALS.doctor.nav.map((i) => i.path)).toEqual(['appointments', 'consultations', 'records', 'schedule', 'availability', 'profile']);
     for (const item of PORTALS.doctor.nav) expect(pageFor('doctor', item.path)).toBeDefined();
     expect(pageFor('doctor', 'availability')).toBe(DoctorAvailabilityPage);
   });
