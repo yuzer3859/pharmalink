@@ -12,6 +12,9 @@ import Care from './pages/Care'
 import ProviderDetail from './pages/ProviderDetail'
 import DoctorDetail from './pages/DoctorDetail'
 import Appointments from './pages/Appointments'
+import LabBook from './pages/LabBook'
+import LabTests from './pages/LabTests'
+import LabTestDetail from './pages/LabTestDetail'
 import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
 import Checkout from './pages/Checkout'
@@ -57,6 +60,9 @@ export default function App() {
           <Route path="/diagnostics" element={<Page><Diagnostics /></Page>} />
           <Route path="/care" element={<Page><Care /></Page>} />
           <Route path="/care/:id" element={<Page><ProviderDetail /></Page>} />
+          <Route path="/care/:id/book" element={<Page><LabBook /></Page>} />
+          <Route path="/lab-tests" element={<Page><RequireCustomer><LabTests /></RequireCustomer></Page>} />
+          <Route path="/lab-tests/:id" element={<Page><RequireCustomer><LabTestDetail /></RequireCustomer></Page>} />
           <Route path="/orders" element={<Page><RequireCustomer><Orders /></RequireCustomer></Page>} />
           <Route path="/orders/:id" element={<Page><RequireCustomer><OrderDetail /></RequireCustomer></Page>} />
           {/* Work 102: the old tracking prototype's address now opens the real orders. */}

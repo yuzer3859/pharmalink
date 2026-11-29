@@ -99,6 +99,19 @@ export function createCareService({ api }) {
       if (!isRecord(data) || !isUuid(data.providerId) || !Array.isArray(data.locations) || !Array.isArray(data.services)) throw malformed()
       return { ...data, departments: Array.isArray(data.departments) ? data.departments : [] }
     },
+
+    /** Work 176: a lab's open times — at the centre (default) or home-collection windows. */
+    async labSlots(providerId, { mode, from, to } = {}, { signal } = {}) {
+      if (!isUuid(providerId)) throw new ApiError(404, 'NOT_FOUND', t('common.notFound'))
+      const params = new URLSearchParams()
+      if (/^\d{4}-\d{2}-\d{2}$/.test(from ?? '')) params.set('from', from)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(to ?? '')) params.set('to', to)
+      if (mode === 'HOME_COLLECTION') params.set('mode', mode)
+      const query = params.toString()
+      const data = await api.get(`/diagnostics/providers/${providerId}/slots${query ? `?${query}` : ''}`, { signal })
+      if (!isRecord(data) || !Array.isArray(data.items)) throw malformed()
+      return data.items.filter((s) => isRecord(s) && isUuid(s.slotId) && typeof s.startAt === 'string')
+    },
   }
 }
 
