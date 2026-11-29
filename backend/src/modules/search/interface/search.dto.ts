@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min } from 'class-validator';
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM, MAX_SUGGESTIONS } from '../application/search-query.service';
 
 class GeoQueryDto {
@@ -233,4 +233,18 @@ export class SearchDoctorsQueryDto extends GeoQueryDto {
   @Min(1)
   @Max(50)
   size?: number = 20;
+}
+
+/** Work 182: `GET /search?q` — the first few of every kind. */
+export class SearchEverythingQueryDto extends GeoQueryDto {
+  @IsString()
+  @Length(1, 120)
+  q!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  size?: number = 5;
 }

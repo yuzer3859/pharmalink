@@ -96,6 +96,25 @@ export function createSearchService({ api }) {
       return data.items.flatMap(readSuggestion)
     },
 
+    /**
+     * Work 182: one search across everything (`GET /search?q`): the first few doctors, hospitals
+     * and labs, and tests, with each group's total. Medicines keep their own list on the page.
+     */
+    async everything(text, location, { signal } = {}) {
+      const q = typeof text === 'string' ? text.trim().slice(0, 120) : ''
+      if (!q) return null
+      const params = new URLSearchParams({ q, size: '3' })
+      if (location && isCoordinate(location.lat, 90) && isCoordinate(location.lng, 180)) {
+        params.set('lat', String(location.lat))
+        params.set('lng', String(location.lng))
+        params.set('radiusKm', String(location.radiusKm ?? DEFAULT_RADIUS_KM))
+      }
+      const data = await api.get(`/search?${params}`, { signal })
+      if (!isRecord(data) || !isRecord(data.groups)) throw malformed()
+      const group = (g) => (isRecord(g) && Array.isArray(g.items) && Number.isInteger(g.total) ? { items: g.items.filter(isRecord), total: g.total } : { items: [], total: 0 })
+      return { doctors: group(data.groups.doctors), providers: group(data.groups.providers), services: group(data.groups.services) }
+    },
+
     /** Work 159: this week's most made searches (`GET /search/trending`). */
     async trending({ signal } = {}) {
       const data = await api.get(`/search/trending?limit=${TRENDING_LIMIT}`, { signal })

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { MapPin, RefreshCw, PackageSearch, ArrowRight, Navigation, TrendingUp } from 'lucide-react'
+import { MapPin, RefreshCw, PackageSearch, ArrowRight, Navigation, TrendingUp, Stethoscope, Building2, FlaskConical } from 'lucide-react'
 import ProductImage from '../components/ProductImage'
 import SearchSuggestBox from '../components/SearchSuggestBox'
 import { Button, Card, Badge, Segmented, Skeleton } from '../components/ui'
@@ -74,10 +74,56 @@ function ResultCard({ hit }) {
   )
 }
 
+const ALSO = [
+  { key: 'doctors', icon: Stethoscope, to: '/doctors', id: (i) => i.doctorId, href: (i) => `/doctors/${i.doctorId}`, title: (i) => i.fullName, sub: (i) => i.specialty },
+  { key: 'providers', icon: Building2, to: '/care', id: (i) => i.providerId, href: (i) => `/care/${i.providerId}`, title: (i) => i.name, sub: (i) => i.city },
+  { key: 'services', icon: FlaskConical, to: '/diagnostics', id: (i) => i.serviceId, href: (i) => `/care/${i.provider?.providerId}`, title: (i) => i.name, sub: (i) => i.provider?.name },
+]
+
+/** Work 182: doctors, hospitals and labs, and tests that match the same words. Hidden when none or unavailable. */
+function AlsoFound({ groups, q }) {
+  const shown = ALSO.filter((g) => groups?.[g.key]?.total > 0)
+  if (shown.length === 0) return null
+  return (
+    <section aria-labelledby="also-found" className="space-y-2">
+      <h2 id="also-found" className="font-display text-h3 text-fg">{t('search.alsoFound')}</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {shown.map((g) => {
+          const Icon = g.icon
+          const { items, total } = groups[g.key]
+          return (
+            <Card key={g.key} className="space-y-2 p-4">
+              <p className="flex items-center gap-2 text-body font-semibold text-fg">
+                <Icon className="h-4 w-4 text-brand-600" aria-hidden="true" /> {t(`search.group.${g.key}`)}
+              </p>
+              <ul className="space-y-1">
+                {items.map((i) => (
+                  <li key={g.id(i)}>
+                    <Link to={g.href(i)} className="block text-caption">
+                      <span className="font-semibold text-brand-600">{g.title(i)}</span>
+                      {g.sub(i) ? <span className="text-muted"> · {g.sub(i)}</span> : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {total > items.length && (
+                <Link to={`${g.to}?q=${encodeURIComponent(q)}`} className="text-caption font-semibold text-brand-600">
+                  {t('search.seeAll', { count: total })}
+                </Link>
+              )}
+            </Card>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 /**
  * Work 99: search medicines by English or Amharic name with live availability (Module 14,
  * Work 98). The location is asked for only when the customer taps "Near me", and lives only in
- * the URL of this page.
+ * the URL of this page. Work 182: doctors, hospitals and labs, and tests matching the same words
+ * are shown too, from the unified search.
  */
 export default function SearchPage() {
   const search = useSearch()
@@ -87,6 +133,7 @@ export default function SearchPage() {
   const [text, setText] = useState(filters.q)
   const [results, setResults] = useState({ status: 'loading', items: [], total: 0, match: null, didYouMean: null, error: null })
   const [trending, setTrending] = useState([])
+  const [also, setAlso] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [locating, setLocating] = useState(false)
   const [locationRefused, setLocationRefused] = useState(false)
@@ -121,6 +168,18 @@ export default function SearchPage() {
       .catch((error) => id === latest.current && error?.code !== 'ABORTED' && setResults({ status: 'error', items: [], total: 0, match: null, didYouMean: null, error }))
     return () => controller.abort()
   }, [search, filters, attempt])
+
+  // Work 182: the other kinds of results for the same words; nothing shown when unavailable.
+  useEffect(() => {
+    setAlso(null)
+    if (!filters.q) return undefined
+    const controller = new AbortController()
+    search
+      .everything?.(filters.q, filters.location, { signal: controller.signal })
+      ?.then(setAlso)
+      .catch(() => setAlso(null))
+    return () => controller.abort()
+  }, [search, filters.q, filters.location])
 
   // Work 159: this week's popular searches, offered while the box is empty. None when unavailable.
   const showTrending = filters.q === ''
@@ -202,6 +261,8 @@ export default function SearchPage() {
           <p role="status" className="text-caption text-muted">{t('search.noLocation')}</p>
         )}
       </div>
+
+      {filters.q && <AlsoFound groups={also} q={filters.q} />}
 
       <section aria-live="polite" aria-busy={results.status === 'loading'}>
         {results.status === 'loading' && (

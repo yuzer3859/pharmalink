@@ -202,3 +202,43 @@ describe('search query building', () => {
     expect(await requestLocation({ getCurrentPosition: (_ok, err) => err(new Error('denied')) })).toBeNull()
   })
 })
+
+describe('one search across everything (Work 182)', () => {
+  it('shows doctors, hospitals and labs, and tests matching the same words, with See all', async () => {
+    const { callsTo } = renderApp('/search?q=blood', {
+      [SEARCH]: ok(results([])),
+      'GET /search': ok({
+        q: 'blood',
+        total: 5,
+        match: 'EXACT',
+        didYouMean: null,
+        groups: {
+          medicines: { items: [], total: 0 },
+          pharmacies: { items: [], total: 0 },
+          doctors: { items: [{ doctorId: 'd1', fullName: 'Dr. Abebe Kebede', specialty: 'Haematology' }], total: 1 },
+          providers: { items: [], total: 0 },
+          services: {
+            items: [
+              { serviceId: 's1', name: 'Complete blood count', provider: { providerId: 'p1', name: 'Bethel Medical Laboratory' } },
+              { serviceId: 's2', name: 'Blood glucose', provider: { providerId: 'p2', name: 'Hayat Lab' } },
+              { serviceId: 's3', name: 'Blood group', provider: { providerId: 'p1', name: 'Bethel Medical Laboratory' } },
+            ],
+            total: 4,
+          },
+        },
+      }),
+    })
+    expect(await screen.findByRole('heading', { name: 'Also found' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Dr. Abebe Kebede/ }).getAttribute('href')).toBe('/doctors/d1')
+    expect(screen.getByRole('link', { name: /Complete blood count/ }).getAttribute('href')).toBe('/care/p1')
+    expect(screen.getByRole('link', { name: 'See all 4' }).getAttribute('href')).toBe('/diagnostics?q=blood')
+    expect(screen.queryByText('Hospitals and labs')).toBeNull()
+    expect(params(callsTo('GET /search')[0])).toEqual({ q: 'blood', size: '3' })
+  })
+
+  it('shows nothing extra when the unified search is unavailable', async () => {
+    renderApp('/search?q=ibu', { [SEARCH]: ok(results([hit()])), 'GET /search': fail(503, 'SEARCH_BACKEND_UNAVAILABLE') })
+    expect(await screen.findByText('Ibuprofen 400mg')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Also found' })).toBeNull())
+  })
+})
