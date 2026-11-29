@@ -67,6 +67,9 @@ model Prescription {
   /// routes it for review: `[{ catalogProductId, productName, quantity }]`. The reviewing
   /// pharmacist approves lines for these products. Null for prescriptions never routed by checkout.
   requestedItems      Json?
+  /// Work 178: set when a doctor issued it in a consultation (an e-prescription); it is APPROVED
+  /// at once, with no file and no pharmacist review (module-12 §7, BRULE-38).
+  issuedByDoctorId    String?
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
   retentionUntil      DateTime?

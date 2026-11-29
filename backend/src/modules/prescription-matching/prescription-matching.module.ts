@@ -13,6 +13,8 @@ import { ReuploadPrescriptionCommand } from './application/commands/reupload-pre
 import { SelectMatchCommand } from './application/commands/select-match.command';
 import { UploadPrescriptionCommand } from './application/commands/upload-prescription.command';
 import { CHECK_RX_GATE_PORT } from './application/ports/inbound/check-rx-gate.port';
+import { DOCTOR_PRESCRIPTION_PORT } from './application/ports/inbound/doctor-prescription.port';
+import { DoctorPrescriptionAdapter } from './infrastructure/persistence/doctor-prescription.adapter';
 import { DISPENSING_PORT } from './application/ports/inbound/dispensing.port';
 import { MatchingPortAdapter } from './application/ports/inbound/matching-port.adapter';
 import { MATCHING_PORT } from './application/ports/inbound/matching.port';
@@ -119,7 +121,9 @@ import { VerificationController } from './interface/controllers/verification.con
     // Work 109: routes the customer's prescription to the matched pharmacy's review queue, and
     // tells checkout which pharmacy approved it (owner decision: verify before paying).
     { provide: PRESCRIPTION_REVIEW_ROUTING_PORT, useClass: PrescriptionReviewRoutingAdapter },
+    // Work 178: a doctor's e-prescription, registered APPROVED (Module 12).
+    { provide: DOCTOR_PRESCRIPTION_PORT, useClass: DoctorPrescriptionAdapter },
   ],
-  exports: [CHECK_RX_GATE_PORT, DISPENSING_PORT, MATCHING_PORT, PRESCRIPTION_RECIPIENT_READ_PORT, PRESCRIPTION_REVIEW_ROUTING_PORT],
+  exports: [CHECK_RX_GATE_PORT, DISPENSING_PORT, MATCHING_PORT, PRESCRIPTION_RECIPIENT_READ_PORT, PRESCRIPTION_REVIEW_ROUTING_PORT, DOCTOR_PRESCRIPTION_PORT],
 })
 export class PrescriptionMatchingModule {}

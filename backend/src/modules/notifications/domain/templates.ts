@@ -73,6 +73,8 @@ export enum NotificationTemplateCode {
   /** Work 177: consultations. */
   CONSULT_STARTED = 'CONSULT_STARTED',
   CONSULT_ENDED = 'CONSULT_ENDED',
+  /** Work 178. */
+  E_PRESCRIPTION_ISSUED = 'E_PRESCRIPTION_ISSUED',
 }
 
 /** `pharmacy.pharmacy.suspended`'s reason when the licence on file passed its expiry date. */
@@ -721,6 +723,13 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationTemplateCode, TemplateEn
     render: {
       en: (d) => ({ title: 'Your consultation has ended', body: `Your consultation with ${String(d.doctorName)} has ended. The doctor's advice is in the app.` }),
       am: (d) => ({ title: 'ምክክርዎ ተጠናቋል', body: `ከ${String(d.doctorName)} ጋር ያደረጉት ምክክር ተጠናቋል። የሐኪሙ ምክር በመተግበሪያው ውስጥ ይገኛል።` }),
+    },
+  },
+  [NotificationTemplateCode.E_PRESCRIPTION_ISSUED]: {
+    category: NotificationCategory.TRANSACTIONAL,
+    render: {
+      en: (d) => ({ title: 'Your doctor sent a prescription', body: `${String(d.doctorName)} prescribed medicine for you. It is in your prescriptions, ready to order.` }),
+      am: (d) => ({ title: 'ሐኪምዎ የመድኃኒት ማዘዣ ልከዋል', body: `${String(d.doctorName)} መድኃኒት አዘውልዎታል። በማዘዣዎችዎ ውስጥ ይገኛል፣ ለማዘዝ ዝግጁ ነው።` }),
     },
   },
   [NotificationTemplateCode.RX_REQUEST_QUOTED]: {

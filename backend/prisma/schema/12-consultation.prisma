@@ -134,6 +134,7 @@ model EPrescription {
 
   session ConsultationSession @relation(fields: [sessionId], references: [id])
 
+  @@index([sessionId])
   @@map("e_prescriptions")
 }
 

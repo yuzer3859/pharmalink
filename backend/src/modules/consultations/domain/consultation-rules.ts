@@ -14,6 +14,9 @@ export const ConsultationPolicy = {
   NOTES_DAYS_AFTER_END: 7,
   /** At most this many messages per read. */
   PAGE: 200,
+  /** Work 178: an e-prescription holds at most this many medicines, valid this many days by default. */
+  MAX_RX_ITEMS: 10,
+  RX_VALID_DAYS: 30,
 } as const;
 
 export const ConsultationErrors = {
@@ -30,6 +33,8 @@ export const ConsultationEventType = {
   Started: 'consultation.session.started',
   /** The consultation ended; the doctor's advice is in the app. */
   Ended: 'consultation.session.ended',
+  /** Work 178: the doctor issued an e-prescription; the patient can buy it. */
+  PrescriptionIssued: 'consultation.e_prescription.issued',
 } as const;
 
 export interface ConsultationEventPayload {
