@@ -7,6 +7,7 @@ import {
   FIXTURE_ORGANIZATIONS,
   FIXTURE_PRODUCTS,
 } from '../../src/cli/staging-seed/fixtures';
+import { HEALTHCARE_ACCOUNTS, SEED_DOCTOR, SEED_HOSPITAL, SEED_LAB } from '../../src/cli/staging-seed/healthcare-fixtures';
 import { SHELF_CATEGORIES, SHELF_INITIAL_QUANTITY, SHELF_PRODUCTS, WALK_PRODUCT_SHELF } from '../../src/cli/staging-seed/shelf-fixtures';
 import { DOCUMENT_STORAGE_PORT, IDocumentStoragePort, parseDocumentRef } from '../../src/shared/storage/document-storage.port';
 import { closeTestApp, createTestApp, TestContext } from '../support/test-app';
@@ -196,5 +197,35 @@ describe('Staging seed (e2e)', () => {
   it('creates the walk feature flag switched off', async () => {
     const flag = await ctx.prisma.featureFlag.findUniqueOrThrow({ where: { key: FIXTURE_FEATURE_FLAG } });
     expect(flag.status).not.toBe('ON');
+  });
+
+  it('leaves a hospital, a lab with times and a doctor with availability, all findable (Work 183)', async () => {
+    const p = ctx.prisma;
+    const hospital = await p.healthcareProvider.findFirstOrThrow({ where: { displayName: SEED_HOSPITAL.displayName } });
+    const lab = await p.healthcareProvider.findFirstOrThrow({ where: { displayName: SEED_LAB.displayName } });
+    expect([hospital.transactingStatus, lab.transactingStatus]).toEqual(['ACTIVE', 'ACTIVE']);
+    expect(await p.department.count({ where: { providerId: hospital.id } })).toBe(SEED_HOSPITAL.departments.length);
+    expect(await p.serviceOffering.count({ where: { providerId: lab.id } })).toBe(SEED_LAB.services.length);
+    for (const mode of ['AT_CENTER', 'HOME_COLLECTION'] as const) {
+      expect(await p.diagnosticSlot.count({ where: { providerId: lab.id, mode, startAt: { gt: new Date() } } })).toBeGreaterThan(0);
+    }
+
+    for (const account of HEALTHCARE_ACCOUNTS) {
+      const user = await p.user.findFirstOrThrow({ where: { email: account.email } });
+      expect({ key: account.key, status: user.status, password: user.passwordHash }).toEqual({ key: account.key, status: 'ACTIVE', password: null });
+    }
+    const doctorUser = await p.user.findFirstOrThrow({ where: { email: HEALTHCARE_ACCOUNTS.find((a) => a.key === 'doctor')!.email } });
+    expect(doctorUser.primaryRole).toBe('DOCTOR');
+    const doctor = await p.doctorProfile.findFirstOrThrow({ where: { userId: doctorUser.id } });
+    expect(doctor).toMatchObject({ status: 'ACTIVE', acceptsTelemedicine: true, consultationFeeTele: SEED_DOCTOR.profile.consultationFeeTele });
+    expect(await p.doctorAffiliation.count({ where: { doctorId: doctor.id, providerId: hospital.id } })).toBe(1);
+    for (const type of ['IN_PERSON', 'TELEMEDICINE'] as const) {
+      expect(await p.appointmentSlot.count({ where: { doctorId: doctor.id, appointmentType: type, status: 'OPEN', startAt: { gt: new Date() } } })).toBeGreaterThan(0);
+    }
+
+    // In the search projections at once.
+    expect(await p.searchDocument.count({ where: { entityType: 'PROVIDER', entityId: { in: [hospital.id, lab.id] } } })).toBeGreaterThanOrEqual(2);
+    expect(await p.searchDocument.count({ where: { entityType: 'DOCTOR', entityId: doctor.id } })).toBeGreaterThanOrEqual(1);
+    expect(await p.searchDocument.count({ where: { entityType: 'DIAGNOSTIC_SERVICE' } })).toBeGreaterThanOrEqual(SEED_LAB.services.length);
   });
 });
