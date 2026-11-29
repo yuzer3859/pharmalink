@@ -382,3 +382,8 @@ The **strictest audit surface in the platform.** Reuses hash-chained `audit_logs
 - **Consent** (Open Question 5 → 1–90 days, chosen record types, no break-glass): `POST /records/consents { doctorId, recordTypes, days }`; one active grant per doctor (a new one replaces the old); revoke any time; expired grants read as EXPIRED.
 - **Doctor access** (`records:read:shared`): `/doctor/records/patients`, `…/:patientUserId/timeline` (only the shared types) and `…/files/link`. Every doctor read, allowed or refused, is logged; without an active grant → 403 `RECORD_CONSENT_REQUIRED`. The patient sees the log at `GET /records/access-log`.
 - **Data rights** (`/records/data-requests`): EXPORT or DELETE requests are recorded, one open request of each kind; the team handles them under retention rules (BRULE-40/41, Open Question 4).
+
+## As built — Works 180 and 181 (the portal and the app)
+
+- **Doctor portal** (Work 180): *Consultations* — video appointments and the room (chat with files, Start/End, versioned notes, e-prescriptions with a catalogue medicine search); *Shared records* — patients sharing with the doctor and their timeline, limited to the shared types.
+- **Customer app** (Work 181): *Open consultation* on video appointments → `/consultations/:appointmentId` (joins once the room opens, chat polled every 4 s, photos and documents, the doctor's diagnosis and advice after the end, e-prescriptions with "Order these medicines"); *My health records* (`/records`) — the timeline with type filters, adding and removing documents, opening files through logged links, sharing chosen record types with a doctor for 1, 7, 30 or 90 days, stopping it, who looked, and copy/deletion requests.
