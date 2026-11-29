@@ -299,6 +299,8 @@ export enum ErrorCode {
   // Module 12 — Consultation & Health Records (Work 177, module-12 §9).
   CONSULTATION_NOT_FOUND = 'CONSULTATION_NOT_FOUND',
   SESSION_NOT_ACTIVE = 'SESSION_NOT_ACTIVE',
+  // Work 179: health records (BRULE-39).
+  RECORD_CONSENT_REQUIRED = 'RECORD_CONSENT_REQUIRED',
 }
 
 /** Default HTTP status mapping for each error code. */
@@ -495,4 +497,5 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   [ErrorCode.DIAGNOSTIC_BOOKING_NOT_FOUND]: 404,
   [ErrorCode.CONSULTATION_NOT_FOUND]: 404,
   [ErrorCode.SESSION_NOT_ACTIVE]: 409,
+  [ErrorCode.RECORD_CONSENT_REQUIRED]: 403,
 };
