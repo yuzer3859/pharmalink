@@ -228,4 +228,12 @@ describe('Staging seed (e2e)', () => {
     expect(await p.searchDocument.count({ where: { entityType: 'DOCTOR', entityId: doctor.id } })).toBeGreaterThanOrEqual(1);
     expect(await p.searchDocument.count({ where: { entityType: 'DIAGNOSTIC_SERVICE' } })).toBeGreaterThanOrEqual(SEED_LAB.services.length);
   });
+
+  it('leaves the demo customer with a saved address on the map (Work 192)', async () => {
+    const demo = FIXTURE_ACCOUNTS.find((a) => a.key === 'demoCustomer')!;
+    const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: demo.email! } });
+    const addresses = await ctx.prisma.address.findMany({ where: { userId: user.id, deletedAt: null } });
+    expect(addresses).toHaveLength(1);
+    expect(addresses[0]).toMatchObject({ isDefault: true, lat: expect.any(Number), lng: expect.any(Number) });
+  });
 });
