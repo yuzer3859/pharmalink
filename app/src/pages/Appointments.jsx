@@ -5,7 +5,7 @@ import { Badge, Button, Card, Segmented, Skeleton } from '../components/ui'
 import { PageHero, StaggerItem, StaggerList } from '../components/PageHero'
 import { PAGE_PICTURES } from '../catalog/images'
 import { formatMinorUnits } from '../lib/utils'
-import { localDayLabel, localTime, useAppointments, appointmentError } from '../doctors/doctorsService'
+import { doctorPhotoUrl, localDayLabel, localTime, useAppointments, appointmentError } from '../doctors/doctorsService'
 import { t, useLanguage } from '../auth/strings'
 
 const TONES = { CONFIRMED: 'success', CHECKED_IN: 'info', IN_PROGRESS: 'info', COMPLETED: 'neutral', CANCELLED: 'danger', NO_SHOW: 'warning' }
@@ -79,7 +79,8 @@ export default function Appointments() {
                 <p className="text-body-lg font-semibold text-fg">{localDayLabel(a.startsAt, language)}, {localTime(a.startsAt)}</p>
                 <Badge tone={TONES[a.status] ?? 'neutral'}>{t(`appointments.status.${a.status}`)}</Badge>
               </div>
-              <p className="text-body text-fg">
+              <p className="flex items-center gap-2 text-body text-fg">
+                {doctorPhotoUrl(a.doctor.photoPath) && <img src={doctorPhotoUrl(a.doctor.photoPath)} alt="" className="h-8 w-8 rounded-full object-cover" />}
                 <Link to={`/doctors/${a.doctor.doctorId}`} className="font-semibold text-brand-600">{a.doctor.fullName}</Link>
                 {a.doctor.specialty ? ` · ${a.doctor.specialty}` : ''}
               </p>

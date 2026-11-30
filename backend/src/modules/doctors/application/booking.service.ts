@@ -350,7 +350,7 @@ export class BookingService {
       reasonNote: r.reasonNote,
       cancelReason: r.cancelReason,
       rescheduledFromId: r.rescheduledFromId,
-      doctor: { doctorId: r.doctor.id, fullName: r.doctor.fullName, fullNameAm: r.doctor.fullNameAm, specialty: r.doctor.specialty },
+      doctor: { doctorId: r.doctor.id, fullName: r.doctor.fullName, fullNameAm: r.doctor.fullNameAm, specialty: r.doctor.specialty, photoPath: r.doctor.photoUrl ? `/doctors/${r.doctor.id}/photo` : null },
       location: location ? { ...location, providerName: facility?.displayName ?? null } : null,
       canChange: r.status === 'CONFIRMED' && this.changeable(r.scheduledStart),
       payAt: 'VISIT' as const,

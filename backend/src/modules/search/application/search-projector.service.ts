@@ -360,6 +360,7 @@ export class SearchProjectorService {
         subSpecialties: source.subSpecialties,
         languages: source.languages,
         acceptsTelemedicine: source.acceptsTelemedicine,
+        hasPhoto: source.hasPhoto,
         feeInPerson: source.consultationFeeInPerson,
         feeTele: source.consultationFeeTele,
         practices: source.practices.map((p) => ({ providerId: p.providerId, name: p.providerName, city: p.city })),

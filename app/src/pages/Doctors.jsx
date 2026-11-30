@@ -6,7 +6,7 @@ import { PageHero, StaggerItem, StaggerList } from '../components/PageHero'
 import { PAGE_PICTURES } from '../catalog/images'
 import { formatMinorUnits } from '../lib/utils'
 import { requestLocation } from '../search/searchService'
-import { DOCTOR_PAGE_SIZE, localDayLabel, localTime, useDoctors } from '../doctors/doctorsService'
+import { DOCTOR_PAGE_SIZE, localDayLabel, localTime, useDoctors, doctorPhotoUrl } from '../doctors/doctorsService'
 import { t, useLanguage } from '../auth/strings'
 
 const DEBOUNCE_MS = 350
@@ -28,9 +28,13 @@ function DoctorCard({ hit, language }) {
   return (
     <Card interactive>
       <Link to={`/doctors/${hit.doctorId}`} className="flex items-start gap-4 rounded-2xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-          <Stethoscope className="h-6 w-6" aria-hidden="true" />
-        </span>
+        {doctorPhotoUrl(hit.photoPath) ? (
+          <img src={doctorPhotoUrl(hit.photoPath)} alt={hit.fullName} className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
+        ) : (
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+            <Stethoscope className="h-6 w-6" aria-hidden="true" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-body-lg font-semibold text-fg">{hit.fullName}</p>

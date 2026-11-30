@@ -1,8 +1,11 @@
 import { randomUUID } from 'crypto';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { INestApplicationContext } from '@nestjs/common';
 import { AuditService } from '../../shared/audit/audit.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
-import { DOCUMENT_STORAGE_PORT, IDocumentStoragePort } from '../../shared/storage/document-storage.port';
+import { DOCUMENT_STORAGE_PORT, documentRef, IDocumentStoragePort, parseDocumentRef } from '../../shared/storage/document-storage.port';
+import { DoctorPhotoService } from '../../modules/doctors/application/doctor-photo.service';
 import { DoctorRegistrationService } from '../../modules/admin/application/services/doctor-registration.service';
 import { ProviderRegistrationService } from '../../modules/admin/application/services/provider-registration.service';
 import { AvailabilityService } from '../../modules/doctors/application/availability.service';
@@ -189,6 +192,20 @@ export class HealthcareSeeder {
       this.note(false, 'healthcare doctor');
     }
 
+    // Work 189: her profile photo (a free-licence picture, see assets/CREDITS.md).
+    if (!doctor.photoUrl) {
+      const storage = this.storageOrNull();
+      if (storage?.available) {
+        const ref = documentRef('doctor-photo', doctor.id, randomUUID());
+        await storage.put(parseDocumentRef(ref)!, 'image/jpeg', readFileSync(join(__dirname, 'assets', 'doctor-hana.jpg')));
+        await this.app.get(DoctorPhotoService).setPhoto(doctorUserId, ref);
+        this.note(true, 'healthcare doctor photo');
+        changed = true;
+      }
+    } else {
+      this.note(false, 'healthcare doctor photo');
+    }
+
     if (!(await this.prisma.doctorAffiliation.findFirst({ where: { doctorId: doctor.id, providerId: hospitalId } }))) {
       const department = await this.prisma.department.findFirst({ where: { providerId: hospitalId, name: 'General medicine' } });
       await this.app.get(DoctorService).addFacilityDoctor(this.users.get('hospitalAdmin')!, { identifier: doctorEmail, departmentId: department?.id, roleTitle: SEED_DOCTOR.roleTitle });
@@ -222,14 +239,16 @@ export class HealthcareSeeder {
     return changed;
   }
 
-  private async sampleDocument(ownerId: string, title: string): Promise<string> {
-    let storage: IDocumentStoragePort | null = null;
+  private storageOrNull(): IDocumentStoragePort | null {
     try {
-      storage = this.app.get<IDocumentStoragePort>(DOCUMENT_STORAGE_PORT, { strict: false });
+      return this.app.get<IDocumentStoragePort>(DOCUMENT_STORAGE_PORT, { strict: false });
     } catch {
-      storage = null;
+      return null;
     }
-    return seedSampleDocument(storage, ownerId, title, `seed://staging/${ownerId}/${randomUUID()}`);
+  }
+
+  private async sampleDocument(ownerId: string, title: string): Promise<string> {
+    return seedSampleDocument(this.storageOrNull(), ownerId, title, `seed://staging/${ownerId}/${randomUUID()}`);
   }
 
   private async audit(action: string, resourceType: string, resourceId: string, context: Record<string, unknown>) {

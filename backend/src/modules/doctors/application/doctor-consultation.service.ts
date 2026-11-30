@@ -3,10 +3,10 @@ import { AuditService } from '../../../shared/audit/audit.service';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { ConsultationAppointment, IDoctorConsultationPort } from './ports/inbound/doctor-consultation.port';
 
-type DoctorRow = { id: string; userId: string; fullName: string; specialty: string | null; status: string; licenseExpiresAt: Date | null; deletedAt: Date | null };
+type DoctorRow = { id: string; userId: string; fullName: string; specialty: string | null; status: string; licenseExpiresAt: Date | null; deletedAt: Date | null; photoUrl: string | null };
 
 const verified = (d: DoctorRow) => d.status === 'ACTIVE' && !d.deletedAt && (!d.licenseExpiresAt || d.licenseExpiresAt > new Date());
-const doctorView = (d: DoctorRow): ConsultationAppointment['doctor'] => ({ doctorId: d.id, userId: d.userId, fullName: d.fullName, specialty: d.specialty, verified: verified(d) });
+const doctorView = (d: DoctorRow): ConsultationAppointment['doctor'] => ({ doctorId: d.id, userId: d.userId, fullName: d.fullName, specialty: d.specialty, verified: verified(d), photoPath: d.photoUrl ? `/doctors/${d.id}/photo` : null });
 
 /** Work 177: the appointments side of a consultation (see the port). */
 @Injectable()

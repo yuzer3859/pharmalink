@@ -13,6 +13,8 @@ export interface ConsultationAppointment {
     userId: string;
     fullName: string;
     specialty: string | null;
+    /** Work 189: `/doctors/:id/photo`, or `null`. */
+    photoPath: string | null;
     /** ACTIVE with a licence that has not expired. */
     verified: boolean;
   };

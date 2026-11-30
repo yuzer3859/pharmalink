@@ -46,6 +46,7 @@ export class DoctorSearchSourceService implements IDoctorSearchSourcePort {
       consultationFeeTele: record.consultationFeeTele,
       currency: record.currency,
       acceptsTelemedicine: record.acceptsTelemedicine,
+      hasPhoto: !!row.photoUrl,
       ratingAvg: record.ratingAvg,
       ratingCount: record.ratingCount,
       practices,

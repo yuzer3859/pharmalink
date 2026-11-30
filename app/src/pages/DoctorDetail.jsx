@@ -5,7 +5,7 @@ import { Badge, Button, Card, Segmented, Skeleton } from '../components/ui'
 import { PageHero } from '../components/PageHero'
 import { formatMinorUnits } from '../lib/utils'
 import { useAuth } from '../auth/AuthContext'
-import { SLOT_DAYS, addDays, localDayLabel, localTime, localToday, slotsByDay, useAppointments, useDoctors, appointmentError } from '../doctors/doctorsService'
+import { SLOT_DAYS, addDays, doctorPhotoUrl, localDayLabel, localTime, localToday, slotsByDay, useAppointments, useDoctors, appointmentError } from '../doctors/doctorsService'
 import { t, useLanguage } from '../auth/strings'
 
 /**
@@ -93,7 +93,7 @@ export default function DoctorDetail() {
   return (
     <div className="space-y-6">
       {back}
-      <PageHero icon={Stethoscope} title={d.fullName} subtitle={d.fullNameAm ?? undefined} pictures={[]}>
+      <PageHero icon={Stethoscope} image={doctorPhotoUrl(d.photoPath)} title={d.fullName} subtitle={d.fullNameAm ?? undefined} pictures={[]}>
         {d.specialty && <Badge tone="info">{d.specialty}</Badge>}
         {d.acceptsTelemedicine && <Badge tone="brand"><Video className="h-3 w-3" aria-hidden="true" /> {t('doctors.video')}</Badge>}
       </PageHero>

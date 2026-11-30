@@ -218,6 +218,8 @@ describe('Staging seed (e2e)', () => {
     expect(doctorUser.primaryRole).toBe('DOCTOR');
     const doctor = await p.doctorProfile.findFirstOrThrow({ where: { userId: doctorUser.id } });
     expect(doctor).toMatchObject({ status: 'ACTIVE', acceptsTelemedicine: true, consultationFeeTele: SEED_DOCTOR.profile.consultationFeeTele });
+    // Work 189: her photo is stored and served.
+    expect(doctor.photoUrl).toMatch(/^doc:doctor-photo\//);
     expect(await p.doctorAffiliation.count({ where: { doctorId: doctor.id, providerId: hospital.id } })).toBe(1);
     for (const type of ['IN_PERSON', 'TELEMEDICINE'] as const) {
       expect(await p.appointmentSlot.count({ where: { doctorId: doctor.id, appointmentType: type, status: 'OPEN', startAt: { gt: new Date() } } })).toBeGreaterThan(0);

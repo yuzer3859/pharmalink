@@ -13,6 +13,8 @@ export interface DoctorSearchSource {
   consultationFeeTele: number | null;
   currency: string;
   acceptsTelemedicine: boolean;
+  /** Work 189: the doctor has a photo (served at `/doctors/:id/photo`). */
+  hasPhoto: boolean;
   ratingAvg: number;
   ratingCount: number;
   /** Eligible facilities only, primary first, with the facility's main location. */
