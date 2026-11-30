@@ -219,6 +219,8 @@ describe('DeliveryJobReferenceReconciler (Work 45)', () => {
       // Work 136: where the original paper prescription is, for the pharmacist's check.
       'delivery/application/ports/inbound/delivery-paper-read.port',
       'delivery/application/ports/inbound/delivery-pricing.port',
+      // Work 187: the pharmacy's "Notify drivers" on a ready order.
+      'delivery/application/ports/inbound/driver-renotify.port',
       'delivery/delivery.module',
       'delivery/domain/events',
     ]);
