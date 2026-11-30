@@ -390,9 +390,11 @@ function OrderDrawer({ fulfillmentId, onClose }: { fulfillmentId: string | null;
                     ) : null}
                   </Stack>
                 )}
-                {f.status === 'READY' && can('orders:manage') ? <NotifyDrivers key={f.id} fulfillmentId={f.id} /> : null}
               </>
             ) : null}
+
+            {/* Work 188: a ready order has no next pharmacy step, so this sits outside the actions above. */}
+            {f.status === 'READY' && can('orders:manage') ? <NotifyDrivers key={f.id} fulfillmentId={f.id} /> : null}
           </Stack>
         ) : null}
       </Box>
