@@ -74,6 +74,17 @@ export const FIXTURE_ACCOUNTS: readonly FixtureAccount[] = [
     purpose: 'Recorded as the actor of the decisions the seed makes; has no password and cannot sign in',
   },
   {
+    // Work 192: the customer the owner signs in as in the customer app for a demo, by password
+    // (no e-mail code needed). Has a saved address on the map in Kazanchis.
+    key: 'demoCustomer', round: null,
+    email: email('demo.customer'),
+    phone: null,
+    primaryRole: 'CUSTOMER',
+    roleKey: 'CUSTOMER',
+    signIn: true,
+    purpose: 'The customer the owner signs in as in the customer app (password set by the owner)',
+  },
+  {
     key: 'walkTarget', round: null,
     email: null,
     phone: '+251910000101',
@@ -331,3 +342,17 @@ export const FIXTURE_FEATURE_FLAG = 'staging_walk_demo';
 export const FIXTURE_FAYDA_ID = '100000000080';
 /** MEDICINE products must name a manufacturer; every seeded product uses this one. */
 export const FIXTURE_MANUFACTURER = 'Seed Addis Pharmaceuticals';
+
+/** Work 192: the demo customer's saved address — on the map, within reach of the seeded pharmacy and lab. */
+export const DEMO_CUSTOMER_ADDRESS = {
+  label: 'HOME' as const,
+  recipientName: 'Demo Customer',
+  recipientPhone: '+251911000192',
+  city: 'Addis Ababa',
+  subcity: 'Kirkos',
+  addressLine: 'Kazanchis, near the Intercontinental (seed)',
+  landmark: 'Blue gate, second floor',
+  lat: 9.0144,
+  lng: 38.7656,
+  isDefault: true,
+};

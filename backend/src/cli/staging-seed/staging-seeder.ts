@@ -43,6 +43,7 @@ import { ActivatePharmacyCommand } from '../../modules/pharmacy-inventory/applic
 import { CreateBranchCommand } from '../../modules/pharmacy-inventory/application/commands/create-branch.command';
 import { RegisterPharmacyCommand } from '../../modules/pharmacy-inventory/application/commands/register-pharmacy.command';
 import {
+  DEMO_CUSTOMER_ADDRESS,
   FIXTURE_ACCOUNTS,
   FIXTURE_DISPUTE_REASON,
   FIXTURE_FAYDA_ID,
@@ -100,6 +101,7 @@ export class StagingSeeder {
 
   async run(): Promise<SeedSummary> {
     for (const account of FIXTURE_ACCOUNTS) await this.ensureAccount(account);
+    await this.ensureDemoCustomerAddress();
     for (const org of FIXTURE_ORGANIZATIONS) await this.ensureOrganization(org);
     await this.ensurePendingPersonVerifications();
     await this.ensurePreviewVerification();
@@ -119,6 +121,19 @@ export class StagingSeeder {
   // ---------------------------------------------------------------------------------------------
   // Accounts
   // ---------------------------------------------------------------------------------------------
+
+  /** Work 192: the demo customer's saved address, so delivery, home collection and requests work at once. */
+  private async ensureDemoCustomerAddress(): Promise<void> {
+    const userId = this.accounts.get('demoCustomer');
+    if (!userId) return;
+    if (await this.prisma.address.findFirst({ where: { userId, deletedAt: null } })) {
+      this.note(false, 'demo customer address');
+      return;
+    }
+    const address = await this.prisma.address.create({ data: { userId, ...DEMO_CUSTOMER_ADDRESS } });
+    await this.audit('staging.seed.address_created', 'address', address.id, { fixture: 'demoCustomer' });
+    this.note(true, 'demo customer address');
+  }
 
   private async ensureAccount(account: (typeof FIXTURE_ACCOUNTS)[number]): Promise<void> {
     const users = this.app.get<IUserRepository>(USER_REPOSITORY);
