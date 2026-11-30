@@ -16,6 +16,8 @@ beforeAll(() => {
 })
 
 const FILE_REF = 'doc:prescription/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222'
+const RX_ID = '11111111-1111-4111-8111-111111111111'
+const ADDRESS_ID = '22222222-2222-4222-8222-222222222222'
 const prescription = (over = {}) => ({
   id: 'rx-1',
   status: 'UPLOADED',
@@ -59,25 +61,44 @@ describe('prescriptions (Work 101)', () => {
       'GET /prescriptions': [ok({ items: [], total: 0 }), ok({ items: [prescription()], total: 1 })],
       'POST /prescriptions/uploads': ok({ fileRef: FILE_REF, upload: { url: 'http://storage.test/storage/local/tok', method: 'PUT', headers: { 'Content-Type': 'application/pdf' } } }, 201),
       'PUT /storage/local/tok': ok({}),
-      'POST /prescriptions': ok(prescription(), 201),
+      'POST /prescriptions': ok(prescription({ id: RX_ID }), 201),
+      'GET /addresses': ok([{ id: ADDRESS_ID, addressLine: 'Kazanchis, Bldg 4', city: 'Addis Ababa', lat: 9.01, lng: 38.76, isDefault: true }]),
     })
     await screen.findByText('You have not uploaded a prescription yet.')
     fireEvent.change(screen.getByLabelText('Prescription file'), { target: { files: [pdf()] } })
     fireEvent.change(screen.getByLabelText("Doctor's name (optional)"), { target: { value: 'Abebe' } })
-    fireEvent.click(screen.getByRole('button', { name: /Upload prescription/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Upload and send to pharmacies/ }))
 
-    expect(await screen.findByText(/Saved to your prescriptions. It is not sent to a pharmacy yet/)).toBeTruthy()
+    // Work 186: straight on to the pharmacies, with the prescription attached.
+    expect(await screen.findByRole('heading', { name: 'Send a prescription' })).toBeTruthy()
+    expect(screen.getByText('Your uploaded prescription')).toBeTruthy()
     expect(callsTo('POST /prescriptions/uploads')[0].body).toEqual({ contentType: 'application/pdf', bytes: 13 })
     expect(callsTo('PUT /storage/local/tok')).toHaveLength(1)
     expect(callsTo('POST /prescriptions')[0].body).toEqual({ fileRef: FILE_REF, fileType: 'application/pdf', doctorName: 'Abebe' })
-    expect(await screen.findByText('Saved, not sent to a pharmacy')).toBeTruthy()
+  })
+
+  it('sends a saved prescription to nearby pharmacies from the list (Work 186)', async () => {
+    const { callsTo } = signedInApp('/prescriptions', {
+      'GET /prescriptions': ok({ items: [prescription({ id: RX_ID })], total: 1 }),
+      'GET /addresses': ok([{ id: ADDRESS_ID, addressLine: 'Kazanchis, Bldg 4', city: 'Addis Ababa', lat: 9.01, lng: 38.76, isDefault: true }]),
+      'POST /rx-requests': ok({ id: 'req-1', status: 'OPEN' }, 201),
+      'GET /rx-requests/req-1': ok({ id: 'req-1', status: 'OPEN' }),
+    })
+    expect(await screen.findByText('Not sent yet')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: /Send to nearby pharmacies/ }))
+    expect(await screen.findByText('Your uploaded prescription')).toBeTruthy()
+    const send = await screen.findByRole('button', { name: /Send to nearby pharmacies/ })
+    await waitFor(() => expect(send.disabled).toBe(false))
+    fireEvent.click(send)
+    await waitFor(() => expect(callsTo('POST /rx-requests')).toHaveLength(1))
+    expect(callsTo('POST /rx-requests')[0].body).toMatchObject({ prescriptionId: RX_ID, addressId: ADDRESS_ID })
   })
 
   it('refuses a file that is not a prescription file before calling the server', async () => {
     const { callsTo } = signedInApp('/prescriptions', { 'GET /prescriptions': ok({ items: [], total: 0 }) })
     await screen.findByText('You have not uploaded a prescription yet.')
     fireEvent.change(screen.getByLabelText('Prescription file'), { target: { files: [new File(['<html>'], 'x.html', { type: 'text/html' })] } })
-    fireEvent.click(screen.getByRole('button', { name: /Upload prescription/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Upload and send to pharmacies/ }))
     expect(await screen.findByText('Choose a PDF, JPEG or PNG file.')).toBeTruthy()
     expect(callsTo('POST /prescriptions/uploads')).toHaveLength(0)
   })

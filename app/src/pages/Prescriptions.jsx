@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { FileText, RefreshCw, Upload } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { FileText, RefreshCw, Send, Upload } from 'lucide-react'
 import { Badge, Button, Card, Input, Skeleton } from '../components/ui'
 import { useAuth } from '../auth/AuthContext'
 import { checkFile, createPrescriptionsService } from '../prescriptions/prescriptionsService'
@@ -26,11 +26,14 @@ export function usePrescriptions() {
 
 /**
  * Work 101: upload a prescription (PDF or photo) for a pharmacist to check, and see where each one
- * stands. The file goes to PharmaLink's document storage through a signed link; only the customer
+ * stands. Work 186: uploading goes straight on to sending it to nearby pharmacies (the request
+ * flow, with the prescription already attached), where a pharmacist reads it and replies with the
+ * medicines and price; a prescription saved but not sent can be sent from the list. The file goes to PharmaLink's document storage through a signed link; only the customer
  * and the reviewing pharmacist can open it, and every opening is logged.
  */
 export default function Prescriptions() {
   const service = usePrescriptions()
+  const navigate = useNavigate()
   const [list, setList] = useState({ status: 'loading', items: [] })
   const [file, setFile] = useState(null)
   const [doctorName, setDoctorName] = useState('')
@@ -53,7 +56,9 @@ export default function Prescriptions() {
     if (problem) return setUpload({ status: 'idle', error: problem })
     setUpload({ status: 'uploading', error: null })
     try {
-      await service.upload(file, { doctorName, hospitalName })
+      const saved = await service.upload(file, { doctorName, hospitalName })
+      // Work 186: on to the pharmacies, with this prescription attached; the customer confirms where to deliver.
+      if (saved?.id) return navigate(`/requests/new?prescription=${encodeURIComponent(saved.id)}`)
       setUpload({ status: 'done', error: null })
       setFile(null)
       setDoctorName('')
@@ -125,6 +130,11 @@ export default function Prescriptions() {
                     <p className="text-caption text-muted">{t('rx.uploadedOn', { date: new Date(p.createdAt).toLocaleDateString() })}</p>
                   </div>
                   <Badge tone={s.tone}>{s.label}</Badge>
+                  {code === 'UPLOADED' && (
+                    <Button as={Link} to={`/requests/new?prescription=${encodeURIComponent(p.id)}`} size="sm">
+                      <Send className="h-4 w-4" aria-hidden="true" /> {t('rx.send')}
+                    </Button>
+                  )}
                   {typeof p.fileRef === 'string' && p.fileRef.startsWith('doc:') && (
                     <Button variant="ghost" size="sm" onClick={() => open(p.id)}>{t('rx.openFile')}</Button>
                   )}
