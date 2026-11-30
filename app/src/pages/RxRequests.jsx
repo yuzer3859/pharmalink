@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, CreditCard, FileText, MapPin, RefreshCw, Send, Smartphone, Store, Wallet, XCircle } from 'lucide-react'
 import { Badge, Button, Card, Input, Skeleton } from '../components/ui'
 import { formatMinorUnits } from '../lib/utils'
@@ -33,7 +33,12 @@ export function SendRxRequest() {
   const orders = useOrders()
   const service = useRxRequests()
   const navigate = useNavigate()
-  const [rx, setRx] = useState({ status: 'none', id: null, name: null, error: null })
+  const [params] = useSearchParams()
+  // Work 186: a prescription just uploaded (or saved earlier) on the Prescriptions page comes attached.
+  const preset = params.get('prescription')
+  const [rx, setRx] = useState(() =>
+    /^[0-9a-f-]{36}$/i.test(preset ?? '') ? { status: 'attached', id: preset, name: t('rx.fromPrescriptions'), error: null } : { status: 'none', id: null, name: null, error: null },
+  )
   const [issueDate, setIssueDate] = useState(todayIso())
   const [note, setNote] = useState('')
   const [addresses, setAddresses] = useState({ status: 'loading', items: [] })
