@@ -21,6 +21,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import AttachFileRoundedIcon from '@mui/icons-material/AttachFileRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
+import VideocamRoundedIcon from '@mui/icons-material/VideocamRounded';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatusChip } from '@/components/common/StatusChip';
@@ -156,6 +157,25 @@ function Room({ appointmentId }: { appointmentId: string }) {
     },
     onError: (e) => notify(consultationErrorMessage(e, 'The message could not be sent.'), 'error'),
   });
+  // Work 191: the video room opens in a new tab (opened on the click, so it is not blocked).
+  const video = useMutation({
+    mutationFn: async () => {
+      const tab = window.open('', '_blank');
+      try {
+        const link = await consultationsService.videoLink(s!.sessionId);
+        if (tab) {
+          tab.opener = null;
+          tab.location.href = link.url;
+        } else {
+          window.location.assign(link.url);
+        }
+      } catch (error) {
+        tab?.close();
+        throw error;
+      }
+    },
+    onError: (e) => notify(consultationErrorMessage(e, 'The video call could not be opened.'), 'error'),
+  });
   const openFile = useMutation({
     mutationFn: (messageId: string) => consultationsService.attachmentLink(s!.sessionId, messageId),
     onSuccess: (link) => window.open(link.url, '_blank', 'noopener'),
@@ -201,9 +221,26 @@ function Room({ appointmentId }: { appointmentId: string }) {
                 </Button>
               ) : null}
             </Stack>
-            <Alert severity="info" sx={{ mb: 1.5 }}>
-              Video calls are not available yet. This consultation runs as chat; you and the patient can share photos and documents.
-            </Alert>
+            {s.video.available ? (
+              <Alert
+                severity="success"
+                icon={<VideocamRoundedIcon />}
+                sx={{ mb: 1.5 }}
+                action={
+                  s.canChat ? (
+                    <Button color="inherit" size="small" disabled={video.isPending} onClick={() => video.mutate()}>
+                      Join video call
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {s.canChat ? 'Video is available: the call opens in a new tab. The chat stays here for files and notes.' : 'Video opens with the room, 15 minutes before the appointment.'}
+              </Alert>
+            ) : (
+              <Alert severity="info" sx={{ mb: 1.5 }}>
+                Video calls are not available yet. This consultation runs as chat; you and the patient can share photos and documents.
+              </Alert>
+            )}
             <Box sx={{ height: 340, overflowY: 'auto', bgcolor: 'action.hover', borderRadius: 1, p: 1.5 }} aria-live="polite">
               {(messages.data ?? []).length === 0 ? (
                 <Typography variant="body2" color="text.secondary">

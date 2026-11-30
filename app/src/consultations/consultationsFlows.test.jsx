@@ -92,6 +92,21 @@ describe('consultations and health records in the app (Work 181)', () => {
     await waitFor(() => expect(callsTo(`POST /consultations/${SESSION}/messages`)[0]?.body).toEqual({ body: 'I have a rash' }))
   })
 
+  it('joins the video call in a new tab when video is on (Work 191)', async () => {
+    const tab = { opener: 'x', location: { href: '' }, close: vi.fn() }
+    vi.spyOn(window, 'open').mockReturnValue(tab)
+    const { callsTo } = renderApp(`/consultations/${APPOINTMENT}`, {
+      [`POST /consultations/appointments/${APPOINTMENT}`]: ok(session({ video: { available: true, provider: 'jitsi' } })),
+      [`POST /consultations/${SESSION}/join`]: ok(session({ video: { available: true, provider: 'jitsi' } })),
+      [`GET /consultations/${SESSION}/messages`]: ok({ items: [] }),
+      [`POST /consultations/${SESSION}/token`]: ok({ provider: 'jitsi', room: 'PharmaLink-abc', url: 'https://meet.example.org/PharmaLink-abc#x' }),
+    })
+    fireEvent.click(await screen.findByRole('button', { name: /Join video call/ }))
+    await waitFor(() => expect(tab.location.href).toBe('https://meet.example.org/PharmaLink-abc#x'))
+    expect(tab.opener).toBeNull()
+    expect(callsTo(`POST /consultations/${SESSION}/token`)).toHaveLength(1)
+  })
+
   it('shows the doctor’s summary and e-prescription after the end', async () => {
     renderApp(`/consultations/${APPOINTMENT}`, {
       [`POST /consultations/appointments/${APPOINTMENT}`]: ok(

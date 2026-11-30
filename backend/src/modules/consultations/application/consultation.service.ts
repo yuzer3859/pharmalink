@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../../../shared/audit/audit.service';
@@ -19,6 +19,7 @@ import {
 import { DOCTOR_CONSULTATION_PORT, type ConsultationAppointment, type IDoctorConsultationPort } from '../../doctors/application/ports/inbound/doctor-consultation.port';
 import { DOCTOR_PRESCRIPTION_PORT, type IDoctorPrescriptionPort } from '../../prescription-matching/application/ports/inbound/doctor-prescription.port';
 import { ConsultationErrors, consultationEvent, ConsultationEventType, ConsultationPolicy } from '../domain/consultation-rules';
+import { VIDEO_SETTINGS, type VideoSettings } from '../domain/video-settings';
 
 type SessionRow = Prisma.ConsultationSessionGetPayload<object>;
 type Role = 'DOCTOR' | 'PATIENT';
@@ -50,6 +51,7 @@ export class ConsultationService {
     @Inject(DOCTOR_CONSULTATION_PORT) private readonly appointments: IDoctorConsultationPort,
     @Inject(DOCUMENT_STORAGE_PORT) private readonly storage: IDocumentStoragePort,
     @Inject(DOCTOR_PRESCRIPTION_PORT) private readonly prescriptions: IDoctorPrescriptionPort,
+    @Inject(VIDEO_SETTINGS) private readonly video: VideoSettings,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -104,7 +106,8 @@ export class ConsultationService {
       canChat: this.chatOpen(session, appt),
       canStart: role === 'DOCTOR' && ['SCHEDULED', 'WAITING'].includes(session.status) && Date.now() >= opensAt.getTime(),
       canEnd: role === 'DOCTOR' && session.status === 'IN_PROGRESS',
-      video: { available: false },
+      // Work 191: video through Jitsi Meet when it is switched on (VIDEO_PROVIDER=jitsi).
+      video: { available: this.video.provider === 'jitsi', provider: this.video.provider === 'jitsi' ? ('jitsi' as const) : null },
       notes:
         role === 'DOCTOR'
           ? notes.map((n) => ({ noteId: n.id, version: n.version, diagnosis: n.diagnosis, notes: n.notes, advice: n.advice, createdAt: n.createdAt }))
@@ -168,10 +171,30 @@ export class ConsultationService {
     return this.view(userId, sessionId);
   }
 
-  /** Video needs a media provider, which is not configured; the consultation runs as chat. */
-  async videoToken(userId: string, sessionId: string): Promise<never> {
-    await this.access(userId, sessionId);
-    throw ConsultationErrors.videoUnavailable();
+  /**
+   * Work 191: the consultation's video room, for its patient or doctor while the room is open.
+   * With `VIDEO_PROVIDER=jitsi` each consultation gets one unguessable Jitsi Meet room (made on the
+   * first request, then reused), opened with the person's name; every join is audited. Without a
+   * provider, video is unavailable and the consultation runs as chat. Media never passes through
+   * PharmaLink and is never stored.
+   */
+  async videoToken(userId: string, sessionId: string, ip: string | null = null) {
+    const { session, appt, role } = await this.access(userId, sessionId);
+    if (this.video.provider !== 'jitsi') throw ConsultationErrors.videoUnavailable();
+    if (!this.chatOpen(session, appt)) {
+      if (Date.now() < this.opensAt(appt).getTime()) throw ConsultationErrors.notYet(this.opensAt(appt));
+      throw ConsultationErrors.notActive(session.status);
+    }
+    let room = session.mediaRoomId;
+    if (!room) {
+      const candidate = `PharmaLink-${randomBytes(12).toString('hex')}`;
+      await this.prisma.consultationSession.updateMany({ where: { id: sessionId, mediaRoomId: null }, data: { mediaRoomId: candidate, mediaProvider: 'jitsi' } });
+      room = (await this.prisma.consultationSession.findUniqueOrThrow({ where: { id: sessionId }, select: { mediaRoomId: true } })).mediaRoomId!;
+    }
+    const displayName = role === 'DOCTOR' ? appt.doctor.fullName : 'Patient';
+    const hash = [`userInfo.displayName=%22${encodeURIComponent(displayName)}%22`, 'config.prejoinConfig.enabled=false', `config.subject=%22${encodeURIComponent('PharmaLink consultation')}%22`].join('&');
+    await this.audit.record({ actorUserId: userId, action: 'CONSULTATION_VIDEO_JOINED', resourceType: 'ConsultationSession', resourceId: sessionId, context: { role, provider: 'jitsi' }, ip });
+    return { provider: 'jitsi' as const, url: `${this.video.jitsiBaseUrl}/${room}#${hash}`, room };
   }
 
   // --- Chat -----------------------------------------------------------------------------------

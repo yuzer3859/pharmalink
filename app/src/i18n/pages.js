@@ -138,6 +138,10 @@ export const pageMessages = {
     'consult.attach': 'Attach a photo or document',
     'consult.message': 'Write a message',
     'consult.send': 'Send',
+    // Work 191: video calls.
+    'consult.joinVideo': 'Join video call',
+    'consult.videoHint': 'You can talk with your doctor by video. The call opens in a new tab; allow your camera and microphone.',
+    'consult.videoLater': 'A video call is available here once the consultation room opens, 15 minutes before your appointment.',
     'consult.ended': 'The consultation has ended.',
     'consult.cancelled': 'The appointment was cancelled.',
     'consult.opensAt': 'The chat opens at',
@@ -824,6 +828,10 @@ export const pageMessages = {
     'consult.attach': 'ፎቶ ወይም ሰነድ ያያይዙ',
     'consult.message': 'መልዕክት ይጻፉ',
     'consult.send': 'ላክ',
+    // Work 191: video calls.
+    'consult.joinVideo': 'የቪዲዮ ጥሪውን ይቀላቀሉ',
+    'consult.videoHint': 'ከሐኪምዎ ጋር በቪዲዮ መነጋገር ይችላሉ። ጥሪው በአዲስ ትር ይከፈታል፤ ካሜራዎንና ማይክሮፎንዎን ይፍቀዱ።',
+    'consult.videoLater': 'የምክክሩ ክፍል ሲከፈት፣ ቀጠሮዎ ከመጀመሩ 15 ደቂቃ በፊት፣ እዚህ የቪዲዮ ጥሪ ይገኛል።',
     'consult.ended': 'ምክክሩ ተጠናቋል።',
     'consult.cancelled': 'ቀጠሮው ተሰርዟል።',
     'consult.opensAt': 'መልዕክቱ የሚከፈተው በ',

@@ -70,6 +70,13 @@ export function createConsultationsService({ request, put = (...args) => fetch(.
       const text = typeof body === 'string' ? body.trim().slice(0, 2000) : ''
       return request('POST', `${base(sessionId)}/messages`, { ...(text ? { body: text } : {}), ...(attachmentRef ? { attachmentRef } : {}) })
     },
+    /** Work 191: the consultation's video room link (opened in a new tab). */
+    async videoLink(sessionId) {
+      if (!isUuid(sessionId)) throw notFound()
+      const data = await request('POST', `${base(sessionId)}/token`, {})
+      if (!isRecord(data) || typeof data.url !== 'string' || !/^https:\/\//i.test(data.url)) throw malformed()
+      return data
+    },
     async attachmentLink(sessionId, messageId) {
       if (!isUuid(sessionId) || !isUuid(messageId)) throw notFound()
       const data = await request('POST', `${base(sessionId)}/messages/${messageId}/attachment-link`, {})
