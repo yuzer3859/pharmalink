@@ -157,6 +157,21 @@ describe('doctors in the app (Work 171)', () => {
     expect(await screen.findByText('Someone has just taken this time. Choose another one.')).toBeTruthy()
   })
 
+  it('says when a time has become too soon to book (Work 185)', async () => {
+    renderApp(
+      `/doctors/${DOCTOR}`,
+      {
+        [`GET /doctors/${DOCTOR}`]: ok(doctor),
+        [`GET /doctors/${DOCTOR}/slots`]: ok({ items: [slot(SLOT, START)] }),
+        'POST /appointments': fail(409, 'SLOT_UNAVAILABLE', 'nope', { reason: 'TOO_SOON' }),
+      },
+      { signedIn: true },
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /09:00/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Book this time/ }))
+    expect(await screen.findByText('This time starts too soon to book. Choose one at least 30 minutes from now.')).toBeTruthy()
+  })
+
   it('cancels an appointment, and offers Move to another time', async () => {
     const { callsTo } = renderApp(
       '/appointments',

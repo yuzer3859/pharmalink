@@ -159,7 +159,8 @@ export function slotsByDay(slots) {
 export function appointmentError(error) {
   switch (error?.code) {
     case 'SLOT_UNAVAILABLE':
-      return t('doctors.slotGone')
+      // Work 185: a time that has become too close to book says so, not that someone took it.
+      return t(error?.details?.reason === 'TOO_SOON' ? 'doctors.slotTooSoon' : 'doctors.slotGone')
     case 'CANCELLATION_WINDOW_CLOSED':
     case 'RESCHEDULE_WINDOW_CLOSED':
       return t('appointments.tooLate')

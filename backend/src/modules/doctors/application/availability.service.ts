@@ -6,6 +6,7 @@ import { OutboxService } from '../../../shared/outbox/outbox.service';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { PROVIDER_FACILITY_PORT, type IProviderFacilityPort } from '../../provider-directory/application/ports/inbound/provider-facility.port';
 import { doctorEvent, DoctorErrors, DoctorEventType, isDoctorListed } from '../domain/doctor-rules';
+import { AppointmentPolicy } from '../domain/appointment-rules';
 import { BOOKING_HORIZON_DAYS, generateSlots, localInstant, type RuleInput, type RuleType, type SlotType } from '../domain/slot-generation';
 
 const MAX_RULES = 60;
@@ -26,6 +27,9 @@ export interface RuleForm {
   appointmentType: SlotType;
   providerLocationId?: string;
 }
+
+/** Work 185: the earliest start a patient can still book (booking refuses anything sooner). */
+const bookableFrom = () => new Date(Date.now() + AppointmentPolicy.MIN_LEAD_MINUTES * 60_000);
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
@@ -124,12 +128,13 @@ export class AvailabilityService {
     const doctor = await this.prisma.doctorProfile.findFirst({ where: { id: doctorId, deletedAt: null } });
     if (!doctor || !isDoctorListed(doctor)) throw DoctorErrors.notFound();
     const range = this.range(input.from, input.to);
-    const now = new Date();
+    // Work 185: only times that can still be booked (at least the booking lead time ahead).
+    const earliest = bookableFrom();
     const rows = await this.prisma.appointmentSlot.findMany({
       where: {
         doctorId,
         status: 'OPEN',
-        startAt: { gte: range.from > now ? range.from : now, lt: range.to },
+        startAt: { gte: range.from > earliest ? range.from : earliest, lt: range.to },
         ...(input.type ? { appointmentType: { in: [input.type, 'BOTH'] } } : {}),
         ...(input.locationId ? { providerLocationId: input.locationId } : {}),
       },
@@ -154,7 +159,7 @@ export class AvailabilityService {
 
   /** The earliest OPEN future slot, for search (`nextAvailableAt`). */
   async nextOpen(doctorId: string): Promise<Date | null> {
-    const row = await this.prisma.appointmentSlot.findFirst({ where: { doctorId, status: 'OPEN', startAt: { gt: new Date() } }, orderBy: { startAt: 'asc' }, select: { startAt: true } });
+    const row = await this.prisma.appointmentSlot.findFirst({ where: { doctorId, status: 'OPEN', startAt: { gte: bookableFrom() } }, orderBy: { startAt: 'asc' }, select: { startAt: true } });
     return row?.startAt ?? null;
   }
 
