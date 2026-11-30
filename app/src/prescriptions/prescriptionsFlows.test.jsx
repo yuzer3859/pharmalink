@@ -66,11 +66,11 @@ describe('prescriptions (Work 101)', () => {
     fireEvent.change(screen.getByLabelText("Doctor's name (optional)"), { target: { value: 'Abebe' } })
     fireEvent.click(screen.getByRole('button', { name: /Upload prescription/ }))
 
-    expect(await screen.findByText('Uploaded. A pharmacist will check it.')).toBeTruthy()
+    expect(await screen.findByText(/Saved to your prescriptions. It is not sent to a pharmacy yet/)).toBeTruthy()
     expect(callsTo('POST /prescriptions/uploads')[0].body).toEqual({ contentType: 'application/pdf', bytes: 13 })
     expect(callsTo('PUT /storage/local/tok')).toHaveLength(1)
     expect(callsTo('POST /prescriptions')[0].body).toEqual({ fileRef: FILE_REF, fileType: 'application/pdf', doctorName: 'Abebe' })
-    expect(await screen.findByText('Waiting for a pharmacist')).toBeTruthy()
+    expect(await screen.findByText('Saved, not sent to a pharmacy')).toBeTruthy()
   })
 
   it('refuses a file that is not a prescription file before calling the server', async () => {
