@@ -1,3 +1,5 @@
+import { ApiError } from './apiClient';
+import { API_BASE_URL } from '@/config/env';
 import { authService, type SessionRequest } from './auth.service';
 import type { DoctorRecord, StaffAppointment } from './adminDoctors.service';
 
@@ -230,6 +232,46 @@ export function createDoctorPortalService(request: SessionRequest) {
 }
 
 export const doctorPortalService = createDoctorPortalService(authService.request);
+
+/** Work 189: what a doctor's photo may be. */
+export const DOCTOR_PHOTO_TYPES = ['image/jpeg', 'image/png'] as const;
+export const MAX_DOCTOR_PHOTO_BYTES = 5 * 1024 * 1024;
+
+export function doctorPhotoProblem(file: { type: string; size: number }): string | null {
+  if (!(DOCTOR_PHOTO_TYPES as readonly string[]).includes(file.type)) return 'A photo must be a JPEG or PNG.';
+  if (file.size > MAX_DOCTOR_PHOTO_BYTES) return 'A photo must be up to 5 MB.';
+  return null;
+}
+
+/** The full address of a doctor's photo (`photoPath` from the API), or null. */
+export const doctorPhotoUrl = (path: string | null | undefined) => (path ? `${API_BASE_URL}${path}` : null);
+
+/** Work 189: upload a new photo (signed upload, then set it) or remove it. */
+export function createDoctorPhotoService(request: SessionRequest) {
+  return {
+    async upload(file: File, put: typeof fetch = (...args) => fetch(...args)): Promise<{ photoPath: string }> {
+      const problem = doctorPhotoProblem(file);
+      if (problem) throw new ApiError(400, 'VALIDATION_ERROR', problem);
+      const issued = await request<{ storageRef: string; upload: { url: string; method: 'PUT' | 'GET'; headers: Record<string, string> } }>('/doctor/profile/photo/uploads', {
+        method: 'POST',
+        body: { contentType: file.type, bytes: file.size },
+      });
+      let stored: Response;
+      try {
+        stored = await put(issued.upload.url, { method: issued.upload.method, headers: { ...issued.upload.headers, 'Content-Type': file.type }, body: file });
+      } catch {
+        throw new ApiError(0, 'NETWORK_ERROR', 'The photo could not be uploaded. Check the connection and try again.');
+      }
+      if (!stored.ok) throw new ApiError(stored.status, 'UPLOAD_FAILED', 'The photo could not be uploaded. Try again.');
+      return request('/doctor/profile/photo', { method: 'PUT', body: { storageRef: issued.storageRef } });
+    },
+    remove(): Promise<{ photoPath: null }> {
+      return request('/doctor/profile/photo', { method: 'DELETE' });
+    },
+  };
+}
+
+export const doctorPhotoService = createDoctorPhotoService(authService.request);
 
 /** Today's local (Addis Ababa) date, `YYYY-MM-DD`. */
 export const localToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Addis_Ababa' }).format(new Date());

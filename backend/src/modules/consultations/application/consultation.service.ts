@@ -99,7 +99,7 @@ export class ConsultationService {
       startedAt: session.startedAt,
       endedAt: session.endedAt,
       durationSeconds: session.durationSeconds,
-      doctor: { doctorId: appt.doctor.doctorId, fullName: appt.doctor.fullName, specialty: appt.doctor.specialty },
+      doctor: { doctorId: appt.doctor.doctorId, fullName: appt.doctor.fullName, specialty: appt.doctor.specialty, photoPath: appt.doctor.photoPath },
       ...(role === 'DOCTOR' ? { patient: { userId: appt.patientUserId } } : {}),
       canChat: this.chatOpen(session, appt),
       canStart: role === 'DOCTOR' && ['SCHEDULED', 'WAITING'].includes(session.status) && Date.now() >= opensAt.getTime(),

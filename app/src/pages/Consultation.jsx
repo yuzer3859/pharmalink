@@ -4,7 +4,7 @@ import { ArrowLeft, MessagesSquare, Paperclip, Pill, Send, Video } from 'lucide-
 import { Badge, Button, Card, Skeleton } from '../components/ui'
 import { PageHero } from '../components/PageHero'
 import { PAGE_PICTURES } from '../catalog/images'
-import { localDayLabel, localTime } from '../doctors/doctorsService'
+import { doctorPhotoUrl, localDayLabel, localTime } from '../doctors/doctorsService'
 import { consultationError, openLink, useConsultations } from '../consultations/consultationsService'
 import { t, useLanguage } from '../auth/strings'
 
@@ -114,7 +114,7 @@ export default function Consultation() {
   return (
     <div className="space-y-6">
       {back}
-      <PageHero icon={MessagesSquare} title={s.doctor.fullName} subtitle={`${localDayLabel(s.scheduledStart, language)}, ${localTime(s.scheduledStart)}–${localTime(s.scheduledEnd)}`} pictures={PAGE_PICTURES.doctors}>
+      <PageHero icon={MessagesSquare} image={doctorPhotoUrl(s.doctor.photoPath)} title={s.doctor.fullName} subtitle={`${localDayLabel(s.scheduledStart, language)}, ${localTime(s.scheduledStart)}–${localTime(s.scheduledEnd)}`} pictures={PAGE_PICTURES.doctors}>
         <Badge tone={TONES[s.status] ?? 'neutral'}>{t(`consult.status.${s.status}`)}</Badge>
       </PageHero>
 

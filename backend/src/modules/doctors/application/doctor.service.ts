@@ -48,6 +48,9 @@ export interface DoctorProfileUpdate {
  * name and specialty are set at registration. Every change is audited and announced on the
  * outbox (`doctor.doctor.*`) in the same transaction.
  */
+/** Work 189: where a doctor's photo is served, or `null` without one. */
+export const doctorPhotoPath = (r: { id: string; photoUrl: string | null }) => (r.photoUrl ? `/doctors/${r.id}/photo` : null);
+
 @Injectable()
 export class DoctorService implements IDoctorAdminPort {
   constructor(
@@ -253,6 +256,7 @@ export class DoctorService implements IDoctorAdminPort {
     const record = await this.toRecord(row);
     return {
       doctorId: record.doctorId,
+      photoPath: record.photoPath,
       fullName: record.fullName,
       fullNameAm: record.fullNameAm,
       specialty: record.specialty,
@@ -298,6 +302,7 @@ export class DoctorService implements IDoctorAdminPort {
   private listItem(r: Row | Omit<Row, 'affiliations'>): DoctorListItem {
     return {
       doctorId: r.id,
+      photoPath: doctorPhotoPath(r),
       userId: r.userId,
       fullName: r.fullName,
       specialty: r.specialty,

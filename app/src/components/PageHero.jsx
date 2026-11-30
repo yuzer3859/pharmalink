@@ -43,17 +43,20 @@ function Floaters({ pictures }) {
  * Work 152: the customer pages' header — the home hero's gradient band, glow and floating product
  * pictures, in a compact form. `title` is the page's h1; `children` sit under it (badges, actions).
  */
-export function PageHero({ icon: Icon, title, subtitle, pictures = HERO_PICTURES, children, className }) {
+export function PageHero({ icon: Icon, image, title, subtitle, pictures = HERO_PICTURES, children, className }) {
   return (
     <section className={cn('relative overflow-hidden rounded-[2rem] gradient-brand px-6 py-7 text-white shadow-xl sm:px-8 sm:py-9', className)}>
       <Glow />
       {pictures.length > 0 && <Floaters pictures={pictures} />}
       <motion.div className="relative flex items-start gap-4 sm:max-w-[60%]" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: EASE }}>
-        {Icon && (
+        {image ? (
+          // Work 189: a person's photo (e.g. a doctor) in place of the icon.
+          <img src={image} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-white/40 sm:h-20 sm:w-20" />
+        ) : Icon ? (
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur">
             <Icon className="h-6 w-6" aria-hidden="true" />
           </span>
-        )}
+        ) : null}
         <div className="min-w-0">
           <h1 className="font-display text-h1 font-extrabold leading-tight tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-body text-white/85">{subtitle}</p>}

@@ -14,6 +14,8 @@ export interface DoctorAffiliationView {
 
 export interface DoctorListItem {
   doctorId: string;
+  /** Work 189: `/doctors/:id/photo` when the doctor has a photo, else `null` (relative to the API). */
+  photoPath: string | null;
   userId: string;
   fullName: string;
   specialty: string | null;

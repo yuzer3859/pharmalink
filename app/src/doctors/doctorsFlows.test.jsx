@@ -207,6 +207,20 @@ describe('doctors in the app (Work 171)', () => {
     expect(callsTo(`POST /appointments/${APPOINTMENT}/reschedule`)[0].body).toEqual({ slotId: SLOT_2 })
   })
 
+  it('shows the doctor’s photo in the list and on the doctor page (Work 189)', async () => {
+    const photoPath = `/doctors/${DOCTOR}/photo`
+    renderApp(`/doctors`, {
+      'GET /search/doctors': ok({ items: [hit({ photoPath })], total: 1, match: null, didYouMean: null }),
+      [`GET /doctors/${DOCTOR}`]: ok({ ...doctor, photoPath }),
+      [`GET /doctors/${DOCTOR}/slots`]: ok({ items: [] }),
+    })
+    const listed = await screen.findByRole('img', { name: 'Dr. Selamawit Bekele' })
+    expect(listed.getAttribute('src')).toMatch(new RegExp(`${photoPath}$`))
+    fireEvent.click(screen.getByRole('link', { name: /Dr. Selamawit Bekele/ }))
+    await screen.findByRole('heading', { name: 'Dr. Selamawit Bekele' })
+    expect([...document.querySelectorAll('img')].some((img) => img.getAttribute('src')?.endsWith(photoPath))).toBe(true)
+  })
+
   it('sends only validated search parameters and groups times by local day', () => {
     expect(buildDoctorQuery({ q: ' cardio ', providerId: 'nope', telemedicine: 'yes', page: 0 })).toBe('q=cardio&size=20')
     expect(buildDoctorQuery({ specialty: 'Cardiology', telemedicine: true, availableOnly: true, location: { lat: 9, lng: 38 } })).toBe('specialty=Cardiology&telemedicine=true&availableOnly=true&lat=9&lng=38&radiusKm=25&size=20')

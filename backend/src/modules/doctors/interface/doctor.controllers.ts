@@ -1,10 +1,23 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { Public } from '../../../shared/rbac/public.decorator';
 import { RequirePermissions } from '../../../shared/rbac/permissions.decorator';
 import { AuthenticatedPrincipal } from '../../../shared/rbac/rbac.types';
 import { CurrentUser } from '../../identity/interface/decorators/current-user.decorator';
 import { AvailabilityService } from '../application/availability.service';
 import { DoctorService } from '../application/doctor.service';
+import { DOCTOR_PHOTO_TYPES, DoctorPhotoService, MAX_DOCTOR_PHOTO_BYTES } from '../application/doctor-photo.service';
+
+export class PhotoUploadDto {
+  @IsIn([...DOCTOR_PHOTO_TYPES]) contentType!: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(MAX_DOCTOR_PHOTO_BYTES) bytes!: number;
+}
+
+export class SetPhotoDto {
+  @IsString() @MaxLength(512) @Matches(/^doc:/, { message: 'storageRef must be an uploaded photo.' }) storageRef!: string;
+}
 import { AddFacilityDoctorDto, AvailabilityRuleDto, OpenSlotsQueryDto, SlotRangeQueryDto, UpdateDoctorProfileDto } from './doctor.dto';
 
 /**
@@ -28,7 +41,25 @@ export class DoctorSelfController {
   constructor(
     private readonly doctors: DoctorService,
     private readonly availability: AvailabilityService,
+    private readonly photos: DoctorPhotoService,
   ) {}
+
+  // Work 189: the doctor's photo.
+  @Post('profile/photo/uploads')
+  @HttpCode(HttpStatus.CREATED)
+  photoUpload(@CurrentUser() user: AuthenticatedPrincipal, @Body() dto: PhotoUploadDto) {
+    return this.photos.requestUpload(user.userId, dto.contentType, dto.bytes);
+  }
+
+  @Put('profile/photo')
+  setPhoto(@CurrentUser() user: AuthenticatedPrincipal, @Body() dto: SetPhotoDto) {
+    return this.photos.setPhoto(user.userId, dto.storageRef);
+  }
+
+  @Delete('profile/photo')
+  removePhoto(@CurrentUser() user: AuthenticatedPrincipal) {
+    return this.photos.removePhoto(user.userId);
+  }
 
   @Get('availability')
   rules(@CurrentUser() user: AuthenticatedPrincipal) {
@@ -118,7 +149,16 @@ export class DoctorDiscoveryController {
   constructor(
     private readonly doctors: DoctorService,
     private readonly availability: AvailabilityService,
+    private readonly photos: DoctorPhotoService,
   ) {}
+
+  /** Work 189: a listed doctor's photo, by redirect to a short-lived link. */
+  @Get('doctors/:doctorId/photo')
+  async photo(@Param('doctorId', new ParseUUIDPipe()) doctorId: string, @Res() res: Response) {
+    const url = await this.photos.photoLink(doctorId);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.redirect(302, url);
+  }
 
   @Get('doctors/:doctorId/slots')
   slots(@Param('doctorId', new ParseUUIDPipe()) doctorId: string, @Query() dto: OpenSlotsQueryDto) {

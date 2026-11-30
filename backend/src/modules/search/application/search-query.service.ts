@@ -150,6 +150,8 @@ export interface DoctorSearchInput {
 
 export interface DoctorHit {
   doctorId: string;
+  /** Work 189: `/doctors/:id/photo` when the doctor has a photo. */
+  photoPath: string | null;
   fullName: string;
   fullNameAm: string | null;
   specialty: string | null;
@@ -618,6 +620,7 @@ export class SearchQueryService {
         const num = (k: string) => (typeof a[k] === 'number' ? (a[k] as number) : null);
         return {
           doctorId: r.entityId,
+          photoPath: a.hasPhoto === true ? `/doctors/${r.entityId}/photo` : null,
           fullName: r.title,
           fullNameAm: str('fullNameAm'),
           specialty: str('specialty'),

@@ -10,6 +10,9 @@ import { DEFAULT_RADIUS_KM } from '../search/searchService'
 // open times) need no sign-in and go through the care service's API client; booking, the
 // customer's appointments, cancelling and moving go through the signed-in session.
 
+/** Work 189: a doctor's photo address (`photoPath` from the API), or null without one. */
+export const doctorPhotoUrl = (path) => (typeof path === 'string' && /^\/doctors\/[0-9a-f-]{36}\/photo$/i.test(path) ? `${API_BASE_URL}${path}` : null)
+
 export const DOCTOR_PAGE_SIZE = 20
 export const SLOT_DAYS = 14
 

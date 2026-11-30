@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, FormControlLabel, Grid, Skeleton, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Card, CardContent, Chip, FormControlLabel, Grid, Skeleton, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatusChip } from '@/components/common/StatusChip';
@@ -7,7 +7,7 @@ import { useNotify } from '@/context/NotificationContext';
 import { usePortal } from '@/hooks/usePortal';
 import { providerTypeLabel } from '@/services/adminProviders.service';
 import { ApiError } from '@/services/apiClient';
-import { doctorPortalService, profileFormFrom, profileProblem, type ProfileForm } from '@/services/doctorPortal.service';
+import { doctorPhotoService, doctorPhotoUrl, doctorPortalService, profileFormFrom, profileProblem, type ProfileForm } from '@/services/doctorPortal.service';
 import { formatDate } from '@/utils/format';
 
 /**
@@ -31,6 +31,15 @@ export function DoctorProfilePage() {
     },
     onError: (e) => notify(e instanceof ApiError ? e.message : 'The profile could not be saved.', 'error'),
   });
+  // Work 189: the photo patients see.
+  const photo = useMutation({
+    mutationFn: (file: File | null): Promise<{ photoPath: string | null }> => (file ? doctorPhotoService.upload(file) : doctorPhotoService.remove()),
+    onSuccess: (_r, file) => {
+      qc.invalidateQueries({ queryKey: ['doctor'] });
+      notify(file ? 'Photo saved. Patients see it shortly.' : 'Photo removed.');
+    },
+    onError: (e) => notify(e instanceof ApiError ? e.message : 'The photo could not be saved.', 'error'),
+  });
   const p = profile.data;
   const problem = form ? profileProblem(form) : null;
   const field = (key: keyof ProfileForm, label: string, extra: Record<string, unknown> = {}) =>
@@ -46,6 +55,34 @@ export function DoctorProfilePage() {
           <Grid item xs={12} md={4}>
             <Card>
               <CardContent>
+                <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1.5 }}>
+                  <Avatar src={doctorPhotoUrl(p.photoPath) ?? undefined} alt={p.fullName} sx={{ width: 88, height: 88, fontSize: 32 }}>
+                    {p.fullName.replace(/^Dr\.?\s*/i, '').slice(0, 1)}
+                  </Avatar>
+                  <Stack spacing={1}>
+                    <Button component="label" size="small" variant="outlined" disabled={photo.isPending}>
+                      {p.photoPath ? 'Change photo' : 'Add a photo'}
+                      <input
+                        hidden
+                        type="file"
+                        accept="image/jpeg,image/png"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (file) photo.mutate(file);
+                        }}
+                      />
+                    </Button>
+                    {p.photoPath ? (
+                      <Button size="small" color="inherit" disabled={photo.isPending} onClick={() => photo.mutate(null)}>
+                        Remove
+                      </Button>
+                    ) : null}
+                  </Stack>
+                </Stack>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                  A clear, friendly photo of your face (JPEG or PNG, up to 5 MB). Patients see it when they look for a doctor.
+                </Typography>
                 <Typography variant="h6">{p.fullName}</Typography>
                 <Stack direction="row" spacing={1} sx={{ my: 1 }}>
                   {p.specialty ? <Chip size="small" label={p.specialty} /> : null}

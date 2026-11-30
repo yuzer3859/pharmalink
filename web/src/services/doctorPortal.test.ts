@@ -10,8 +10,7 @@ import {
   ruleBody,
   ruleLabel,
   ruleProblem,
-  type DoctorProfile,
-} from './doctorPortal.service';
+  type DoctorProfile, createDoctorPhotoService, doctorPhotoProblem, doctorPhotoUrl } from './doctorPortal.service';
 import { PORTALS } from '@/config/navigation';
 import { pageFor } from '@/routes/pageRegistry';
 import { DoctorAvailabilityPage } from '@/features/doctor-portal/DoctorAvailabilityPage';
@@ -110,5 +109,25 @@ describe('the doctor portal (Work 170)', () => {
     expect(request).toHaveBeenLastCalledWith('/doctor/appointments/a1/complete', { method: 'POST', body: {} });
     await service.appointments('2026-11-30', '2026-12-06');
     expect(request).toHaveBeenLastCalledWith('/doctor/appointments?from=2026-11-30&to=2026-12-06', { method: 'GET' });
+  });
+});
+
+describe('doctor photo (Work 189)', () => {
+  it('checks the file, uploads it to the signed address, then sets it; removes it', async () => {
+    expect(doctorPhotoProblem({ type: 'application/pdf', size: 10 })).toMatch(/JPEG or PNG/);
+    expect(doctorPhotoProblem({ type: 'image/png', size: 6 * 1024 * 1024 })).toMatch(/5 MB/);
+    expect(doctorPhotoProblem({ type: 'image/jpeg', size: 1000 })).toBeNull();
+    const request = vi.fn(async (path: string) =>
+      path === '/doctor/profile/photo/uploads' ? { storageRef: 'doc:doctor-photo/d/1', upload: { url: 'https://files.test/put', method: 'PUT', headers: {} } } : { photoPath: '/doctors/d/photo' },
+    ) as unknown as SessionRequest;
+    const put = vi.fn(async () => ({ ok: true }) as Response);
+    const service = createDoctorPhotoService(request);
+    await service.upload({ type: 'image/jpeg', size: 1000 } as unknown as File, put as unknown as typeof fetch);
+    expect(request).toHaveBeenCalledWith('/doctor/profile/photo/uploads', { method: 'POST', body: { contentType: 'image/jpeg', bytes: 1000 } });
+    expect(request).toHaveBeenLastCalledWith('/doctor/profile/photo', { method: 'PUT', body: { storageRef: 'doc:doctor-photo/d/1' } });
+    await service.remove();
+    expect(request).toHaveBeenLastCalledWith('/doctor/profile/photo', { method: 'DELETE' });
+    expect(doctorPhotoUrl(null)).toBeNull();
+    expect(doctorPhotoUrl('/doctors/d/photo')).toMatch(/\/doctors\/d\/photo$/);
   });
 });

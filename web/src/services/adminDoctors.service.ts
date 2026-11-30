@@ -28,6 +28,8 @@ export interface DoctorAffiliation {
 
 export interface DoctorListItem {
   doctorId: string;
+  /** Work 189: `/doctors/:id/photo` when the doctor has a photo. */
+  photoPath?: string | null;
   userId: string;
   fullName: string;
   specialty: string | null;
