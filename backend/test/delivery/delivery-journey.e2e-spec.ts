@@ -395,13 +395,16 @@ describe('Delivery full journey (e2e)', () => {
       const seed = await seedFulfillment();
       const { job } = await createJob.execute({ fulfillmentId: seed.fulfillmentId });
       const offered = await dispatch.execute({ jobId: job.id });
+      // The second driver comes online while the first offer is still live (Work 187: had the offer
+      // lapsed first, a dispatch triggered by coming online — before the new driver has a location —
+      // would rightly offer the job to the first driver again, and the test would race that).
+      const second = await seedDriver();
 
       const past = Date.now() - 120_000;
       await ctx.prisma.jobOffer.update({
         where: { id: offered.offer!.id },
         data: { offeredAt: new Date(past), expiresAt: new Date(past + 30_000) },
       });
-      const second = await seedDriver();
 
       expect(await offerSweeper.run()).toBe(1);
 

@@ -44,6 +44,8 @@ import { DRIVER_OPERATIONS_READ_PORT } from './application/ports/inbound/driver-
 import { COD_OPERATIONS_READ_PORT } from './application/ports/inbound/cod-operations-read.port';
 import { COD_EXCEPTION_SUMMARY_READ_PORT } from './application/ports/inbound/cod-exception-summary-read.port';
 import { DELIVERY_JOB_REFERENCE_READ_PORT } from './application/ports/inbound/delivery-job-reference-read.port';
+import { DRIVER_RENOTIFY_PORT } from './application/ports/inbound/driver-renotify.port';
+import { DriverRenotifyService } from './application/services/driver-renotify.service';
 import { DELIVERY_BACKLOG_SUMMARY_READ_PORT } from './application/ports/inbound/delivery-backlog-summary-read.port';
 import { DELIVERY_PRICING_PORT } from './application/ports/inbound/delivery-pricing.port';
 import { AccrueDriverEarningCommand } from './application/commands/accrue-driver-earning.command';
@@ -383,6 +385,9 @@ import { WsAuthService } from './interface/ws/ws-auth.service';
     // Inbound read contract for Module 06's delivery-job reference reconciler (Work 45): which job, if
     // any, exists for a batch of fulfillment ids. Identifiers only; Module 06 writes its own column.
     { provide: DELIVERY_JOB_REFERENCE_READ_PORT, useClass: PrismaDeliveryJobReferenceReadAdapter },
+    // Work 187: a pharmacy's "Notify drivers".
+    DriverRenotifyService,
+    { provide: DRIVER_RENOTIFY_PORT, useExisting: DriverRenotifyService },
 
     // Driver earnings (§3.5 F-ERN-01/F-ERN-02, BR-DEL-10, §6's
     // `CompleteDelivery → AccrueEarning → DriverEarning(ACCRUED)`).
@@ -509,6 +514,7 @@ import { WsAuthService } from './interface/ws/ws-auth.service';
     COD_EXCEPTION_SUMMARY_READ_PORT,
     DELIVERY_BACKLOG_SUMMARY_READ_PORT,
     DELIVERY_JOB_REFERENCE_READ_PORT,
+    DRIVER_RENOTIFY_PORT,
     DELIVERY_PAPER_READ_PORT,
     // Work 156.
     DRIVER_ONBOARDING_PORT,

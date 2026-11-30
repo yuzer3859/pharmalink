@@ -36,6 +36,12 @@ export interface IJobOfferRepository {
   /** Every offer ever made for a job, newest round first — the dispatch history (§13). */
   listForJob(jobId: string, tx?: unknown): Promise<JobOfferProps[]>;
 
+  /** Work 187: when the job's current round of offers began, or `null` for the first round. */
+  dispatchWaveStart(jobId: string, tx?: unknown): Promise<Date | null>;
+
+  /** Work 187: begins a new round of offers now (the pharmacy asked to notify drivers again). */
+  startDispatchWave(jobId: string, at: Date, tx?: unknown): Promise<void>;
+
   /**
    * The highest round number this job has reached, or `0` when it has never been offered.
    *

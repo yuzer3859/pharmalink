@@ -238,23 +238,24 @@ describe('Delivery operational recovery (e2e)', () => {
       expect(live[0].round).toBe(2);
     });
 
-    it('expires the offer even when no replacement driver exists', async () => {
+    it('expires the offer and offers it again to the only driver (Work 187)', async () => {
       const { jobId } = await seedJob();
-      await seedDriver();
+      const only = await seedDriver();
       const offered = await dispatch.execute({ jobId });
       await expireOffer(offered.offer!.id);
 
-      // The only driver has already been offered this job, so the re-dispatch finds nobody. The
-      // expiry must still stand: this is the case the lazy path in dispatch cannot reach, because
-      // it returns `NoCandidate` before opening a transaction.
+      // Nobody new is left, so the job goes back to the driver who let it lapse (Work 187: up to
+      // three offers per driver per round). The expiry stands as its own record.
       expect(await offerSweeper.run()).toBe(1);
 
       const retired = await ctx.prisma.jobOffer.findUniqueOrThrow({
         where: { id: offered.offer!.id },
       });
       expect(retired.status).toBe(JobOfferStatus.EXPIRED);
-      expect(await liveOffers(jobId)).toHaveLength(0);
-      // Still dispatchable. Not failed, not stranded.
+      const live = await liveOffers(jobId);
+      expect(live).toHaveLength(1);
+      expect(live[0]).toMatchObject({ driverId: only.profileId, round: 2 });
+      expect(live[0].id).not.toBe(offered.offer!.id);
       expect(await jobStatus(jobId)).toBe(DeliveryJobStatus.OFFERED);
     });
 

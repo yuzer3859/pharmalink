@@ -16,6 +16,8 @@ import {
   Typography,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import CampaignRoundedIcon from '@mui/icons-material/CampaignRounded';
+import { useMutation } from '@tanstack/react-query';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import type { GridColDef, GridPaginationModel } from '@mui/x-data-grid';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -34,6 +36,8 @@ import {
   declineReasonProblem,
   FULFILLMENT_STATUSES,
   nextActions,
+  notifyDriversMessage,
+  pharmacyOrdersService,
   orderStageLabel,
   paperCheckable,
   paperStage,
@@ -239,6 +243,30 @@ function PaperSection({ f }: { f: PharmacyOrder }) {
   );
 }
 
+/**
+ * Work 187: a ready order still waiting for a driver can be offered to drivers again. Each driver
+ * may then be offered it up to three more times; at most once a minute.
+ */
+function NotifyDrivers({ fulfillmentId }: { fulfillmentId: string }) {
+  const [message, setMessage] = useState<ReturnType<typeof notifyDriversMessage> | null>(null);
+  const notifyDrivers = useMutation({
+    mutationFn: () => pharmacyOrdersService.notifyDrivers(fulfillmentId),
+    onSuccess: (r) => setMessage(notifyDriversMessage(r)),
+    onError: (e) => setMessage(notifyDriversMessage(null, e)),
+  });
+  return (
+    <Stack spacing={1} sx={{ mt: 2 }}>
+      <Typography variant="body2" color="text.secondary">
+        Ready for pickup and waiting for a driver. Drivers are offered it one at a time; if nobody has taken it, notify them again.
+      </Typography>
+      <Button variant="outlined" startIcon={<CampaignRoundedIcon />} disabled={notifyDrivers.isPending} onClick={() => notifyDrivers.mutate()} sx={{ alignSelf: 'flex-start' }}>
+        Notify drivers
+      </Button>
+      {message ? <Alert severity={message.severity}>{message.text}</Alert> : null}
+    </Stack>
+  );
+}
+
 function OrderDrawer({ fulfillmentId, onClose }: { fulfillmentId: string | null; onClose: () => void }) {
   const { can } = useAuth();
   const { data: f, isLoading, error } = usePharmacyOrder(fulfillmentId);
@@ -362,6 +390,7 @@ function OrderDrawer({ fulfillmentId, onClose }: { fulfillmentId: string | null;
                     ) : null}
                   </Stack>
                 )}
+                {f.status === 'READY' && can('orders:manage') ? <NotifyDrivers key={f.id} fulfillmentId={f.id} /> : null}
               </>
             ) : null}
           </Stack>

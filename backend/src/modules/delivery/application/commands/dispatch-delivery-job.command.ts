@@ -29,6 +29,13 @@ import { isUniqueConstraintViolation, runWithDeliveryRetry } from '../support/de
 export const OFFER_TTL_CONFIG_KEY = 'delivery.offerTtlSeconds';
 
 /**
+ * Work 187: how many times one driver may be offered the same job in one round of offers. An
+ * offer that expires unseen is offered again (to the next driver first), so a driver who was away
+ * for half a minute still gets the job; a decline is final for the round.
+ */
+export const MAX_OFFERS_PER_DRIVER = 3;
+
+/**
  * What a dispatch attempt did. A **result**, not an exception — see `NoCandidate`.
  */
 export const DispatchOutcome = {
@@ -151,13 +158,28 @@ export class DispatchDeliveryJobCommand {
       return { outcome: DispatchOutcome.AlreadyOffered, job, offer: pending };
     }
 
-    const history = await this.offers.listForJob(jobId);
-    const excluded = new Set<string>([
-      ...history.map((offer) => offer.driverId),
-      ...(input.excludeDriverIds ?? []),
-    ]);
-
-    const eligible = await this.candidates.findFor(job, excluded);
+    // Work 187: the offers of the current round (since the pharmacy last asked to notify drivers).
+    const waveStart = await this.offers.dispatchWaveStart(jobId);
+    const history = (await this.offers.listForJob(jobId)).filter((offer) => !waveStart || offer.offeredAt >= waveStart);
+    const forced = input.excludeDriverIds ?? [];
+    // First, a driver who has not had this job in this round (the next candidate, §6.4).
+    const excluded = new Set<string>([...history.map((offer) => offer.driverId), ...forced]);
+    let eligible = await this.candidates.findFor(job, excluded);
+    if (!eligible) {
+      // Then, so an offer nobody saw is not the end of it, a driver may get it again: never one who
+      // declined it, at most MAX_OFFERS_PER_DRIVER times in a round, those asked fewest times
+      // first, and not the driver who was just asked while somebody else can be.
+      const counts = new Map<string, number>();
+      for (const offer of history) counts.set(offer.driverId, (counts.get(offer.driverId) ?? 0) + 1);
+      const declined = history.filter((offer) => offer.status === JobOfferStatus.DECLINED).map((offer) => offer.driverId);
+      const last = history.reduce<JobOfferProps | null>((latest, offer) => (!latest || offer.round > latest.round ? offer : latest), null)?.driverId;
+      for (let level = 1; level < MAX_OFFERS_PER_DRIVER && !eligible; level++) {
+        const over = [...counts].filter(([, n]) => n > level).map(([driverId]) => driverId);
+        const base = [...forced, ...declined, ...over];
+        if (last && !base.includes(last)) eligible = await this.candidates.findFor(job, new Set([...base, last]));
+        if (!eligible) eligible = await this.candidates.findFor(job, new Set(base));
+      }
+    }
     if (!eligible) {
       await this.recordExhaustion(job, excluded.size, input.actorUserId ?? null);
       return { outcome: DispatchOutcome.NoCandidate, job, offer: null };
