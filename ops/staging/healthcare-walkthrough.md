@@ -17,6 +17,10 @@ provider is chosen), so consultations run as chat.
 | Doctor | Doctor portal (`web/`) | 5174 | `doctor.hana@staging.pharmalink.test` — Dr. Hana Tesfaye (Seed) |
 | Platform administrator | Operations portal (`web/`) | 5174 | `admin@staging.pharmalink.test` (password and authenticator) |
 
+Open the apps at **http://localhost:5173** (customer app) and **http://localhost:5174** (portals). Use
+`localhost`, not `127.0.0.1`: the backend only accepts browser calls from `localhost` pages, so
+on `127.0.0.1` the pages load but nothing can be read or saved.
+
 Use a separate browser profile (or a private window) per role, so the sessions don't replace each
 other.
 
