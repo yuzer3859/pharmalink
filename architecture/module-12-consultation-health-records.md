@@ -387,3 +387,9 @@ The **strictest audit surface in the platform.** Reuses hash-chained `audit_logs
 
 - **Doctor portal** (Work 180): *Consultations* — video appointments and the room (chat with files, Start/End, versioned notes, e-prescriptions with a catalogue medicine search); *Shared records* — patients sharing with the doctor and their timeline, limited to the shared types.
 - **Customer app** (Work 181): *Open consultation* on video appointments → `/consultations/:appointmentId` (joins once the room opens, chat polled every 4 s, photos and documents, the doctor's diagnosis and advice after the end, e-prescriptions with "Order these medicines"); *My health records* (`/records`) — the timeline with type filters, adding and removing documents, opening files through logged links, sharing chosen record types with a doctor for 1, 7, 30 or 90 days, stopping it, who looked, and copy/deletion requests.
+
+## As built — Work 191 (video through Jitsi Meet)
+
+- `VIDEO_PROVIDER` = `none` (default; chat only) or `jitsi`, with `JITSI_BASE_URL` (https, default `https://meet.jit.si`); checked at start-up. The staging stack turns it on (`compose.staging.yml`).
+- With Jitsi, `POST /consultations/:id/token` gives the consultation's patient or doctor, while the room is open, the link to the consultation's own room: `PharmaLink-<24 random hex>`, made on the first request and kept on the session (`mediaProvider`, `mediaRoomId`), opened with the person's name; each join is audited (`CONSULTATION_VIDEO_JOINED`). Both apps open it in a new tab; the chat stays for files and notes.
+- Media goes straight between the browsers and the Jitsi server; PharmaLink never sees or stores it. The public meet.jit.si asks the first person in a room to sign in with Google, GitHub or Facebook. For production, Open Question 1 (provider and data residency) still stands: a self-hosted Jitsi in-country is a drop-in `JITSI_BASE_URL`.

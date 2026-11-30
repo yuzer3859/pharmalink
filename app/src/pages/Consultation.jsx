@@ -87,6 +87,15 @@ export default function Consultation() {
     }
   }
 
+  async function joinVideo() {
+    setProblem(null)
+    try {
+      await openLink(() => consultations.videoLink(s.sessionId))
+    } catch (error) {
+      setProblem(consultationError(error))
+    }
+  }
+
   async function openFile(messageId) {
     setProblem(null)
     try {
@@ -118,9 +127,18 @@ export default function Consultation() {
         <Badge tone={TONES[s.status] ?? 'neutral'}>{t(`consult.status.${s.status}`)}</Badge>
       </PageHero>
 
-      <p className="flex items-start gap-2 rounded-2xl bg-info/10 px-4 py-3 text-caption text-fg">
-        <Video className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden="true" /> {t('consult.noVideo')}
-      </p>
+      {s.video?.available ? (
+        // Work 191: a video room for this consultation, while the room is open.
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-500/10 px-4 py-3">
+          <Video className="h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-caption text-fg">{t(s.canChat ? 'consult.videoHint' : 'consult.videoLater')}</p>
+          {s.canChat && <Button size="sm" onClick={joinVideo}><Video className="h-4 w-4" aria-hidden="true" /> {t('consult.joinVideo')}</Button>}
+        </div>
+      ) : (
+        <p className="flex items-start gap-2 rounded-2xl bg-info/10 px-4 py-3 text-caption text-fg">
+          <Video className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden="true" /> {t('consult.noVideo')}
+        </p>
+      )}
 
       {s.summary && (
         <Card className="space-y-2 p-5">

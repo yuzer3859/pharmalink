@@ -48,7 +48,7 @@ export class NotesDto {
  *     GET  /consultations/:id                             the session, notes (doctor) or summary (patient, after the end)
  *     POST /consultations/:id/join                        from 15 minutes before
  *     POST /consultations/:id/start | /end                the doctor
- *     POST /consultations/:id/token                       video: 503 VIDEO_UNAVAILABLE until a media provider is set up
+ *     POST /consultations/:id/token                       Work 191: the Jitsi Meet room link (VIDEO_PROVIDER=jitsi), else 503 VIDEO_UNAVAILABLE
  *     GET  /consultations/:id/messages?after              chat, oldest first
  *     POST /consultations/:id/messages                    { body?, attachmentRef? }
  *     POST /consultations/:id/attachments/uploads         { contentType, bytes } → signed upload
@@ -92,8 +92,8 @@ export class ConsultationController {
 
   @Post(':sessionId/token')
   @HttpCode(HttpStatus.OK)
-  token(@CurrentUser() user: AuthenticatedPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string) {
-    return this.consultations.videoToken(user.userId, sessionId);
+  token(@CurrentUser() user: AuthenticatedPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Req() req: Request) {
+    return this.consultations.videoToken(user.userId, sessionId, req.ip ?? null);
   }
 
   @Get(':sessionId/messages')

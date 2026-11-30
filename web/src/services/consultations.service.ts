@@ -39,7 +39,7 @@ export interface Consultation {
   canStart: boolean;
   canEnd: boolean;
   canPrescribe: boolean;
-  video: { available: boolean };
+  video: { available: boolean; provider?: 'jitsi' | null };
   notes?: ConsultationNote[];
   ePrescriptions: EPrescription[];
 }
@@ -163,6 +163,10 @@ export function createConsultationsService(request: SessionRequest) {
     },
     end(sessionId: string): Promise<Consultation> {
       return request(`${base(sessionId)}/end`, { method: 'POST', body: {} });
+    },
+    /** Work 191: the consultation's video room link. */
+    videoLink(sessionId: string): Promise<{ provider: 'jitsi'; url: string; room: string }> {
+      return request(`${base(sessionId)}/token`, { method: 'POST', body: {} });
     },
     async messages(sessionId: string): Promise<ChatMessage[]> {
       return (await request<{ items: ChatMessage[] }>(`${base(sessionId)}/messages`, { method: 'GET' })).items;
