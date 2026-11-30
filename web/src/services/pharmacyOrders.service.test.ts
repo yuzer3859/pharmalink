@@ -5,6 +5,7 @@ import {
   declineReasonProblem,
   FULFILLMENT_STATUSES,
   nextActions,
+  notifyDriversMessage,
   orderStageLabel,
   paperCheckable,
   paperStage,
@@ -144,6 +145,19 @@ describe('pharmacyOrdersService', () => {
 
   it('offers no other operation', () => {
     const service = createPharmacyOrdersService(vi.fn() as unknown as SessionRequest);
-    expect(Object.keys(service).sort()).toEqual(['accept', 'approvePrescription', 'decline', 'get', 'list', 'prepare', 'ready', 'rejectPaper', 'rejectPrescription', 'verifyPaper']);
+    expect(Object.keys(service).sort()).toEqual(['accept', 'approvePrescription', 'decline', 'get', 'list', 'notifyDrivers', 'prepare', 'ready', 'rejectPaper', 'rejectPrescription', 'verifyPaper']);
+  });
+});
+
+describe('Notify drivers (Work 187)', () => {
+  it('posts to the order and explains each outcome and refusal', async () => {
+    const request = vi.fn(async () => ({ outcome: 'OFFERED', nextAllowedAt: '2026-11-30T12:01:00.000Z' })) as unknown as SessionRequest;
+    await createPharmacyOrdersService(request).notifyDrivers('f/1');
+    expect(request).toHaveBeenCalledWith('/pharmacy/orders/f%2F1/notify-drivers', { method: 'POST' });
+    expect(notifyDriversMessage({ outcome: 'OFFERED', nextAllowedAt: '' })).toMatchObject({ severity: 'success' });
+    expect(notifyDriversMessage({ outcome: 'NO_DRIVER', nextAllowedAt: '' }).text).toMatch(/No driver is online/);
+    expect(notifyDriversMessage(null, { details: { code: 'NOTIFIED_RECENTLY' } }).text).toMatch(/less than a minute ago/);
+    expect(notifyDriversMessage(null, { details: { code: 'NOT_WAITING_FOR_DRIVER' } }).text).toMatch(/already taken/);
+    expect(notifyDriversMessage(null, new Error('boom')).severity).toBe('error');
   });
 });

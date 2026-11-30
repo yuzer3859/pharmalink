@@ -274,6 +274,9 @@ model DeliveryJob {
   paperCollectedAt DateTime?
   /// When the pharmacy marked the order ready; a paper job exists before that.
   goodsReadyAt     DateTime?
+  /// Work 187: when the current round of offers began (the pharmacy's "Notify drivers");
+  /// null for the first. Each driver is offered the job at most three times per round.
+  dispatchWaveStartedAt DateTime?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 

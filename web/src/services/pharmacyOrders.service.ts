@@ -199,6 +199,23 @@ export function declineReasonProblem(reason: string): string | null {
   return null;
 }
 
+/** Work 187: what "Notify drivers" did. */
+export interface NotifyDriversResult {
+  outcome: 'OFFERED' | 'ALREADY_OFFERED' | 'NO_DRIVER';
+  nextAllowedAt: string;
+}
+
+/** Work 187: the words for "Notify drivers", for a result or a refusal. */
+export function notifyDriversMessage(result: NotifyDriversResult | null, error?: unknown): { text: string; severity: 'success' | 'info' | 'warning' | 'error' } {
+  if (result?.outcome === 'OFFERED') return { text: 'Drivers notified. A driver is being offered this order now.', severity: 'success' };
+  if (result?.outcome === 'ALREADY_OFFERED') return { text: 'A driver is being offered this order right now; others follow if they do not take it.', severity: 'info' };
+  if (result?.outcome === 'NO_DRIVER') return { text: 'No driver is online near you right now. The order is offered as soon as one comes online.', severity: 'warning' };
+  const code = (error as { details?: { code?: string } } | undefined)?.details?.code;
+  if (code === 'NOTIFIED_RECENTLY') return { text: 'Drivers were notified less than a minute ago. Try again shortly.', severity: 'info' };
+  if (code === 'NOT_WAITING_FOR_DRIVER') return { text: 'A driver has already taken this order.', severity: 'info' };
+  return { text: (error as { message?: string } | undefined)?.message || 'Drivers could not be notified. Try again.', severity: 'error' };
+}
+
 export function createPharmacyOrdersService(request: SessionRequest) {
   const act = (fulfillmentId: string, action: FulfillmentAction, body?: unknown) =>
     request<unknown>(`/pharmacy/orders/${encodeURIComponent(fulfillmentId)}/${action}`, body === undefined ? { method: 'POST' } : { method: 'POST', body });
@@ -221,6 +238,9 @@ export function createPharmacyOrdersService(request: SessionRequest) {
     /** Work 137: the paper does not match: the order is cancelled. */
     rejectPaper: (fulfillmentId: string, reason: string) =>
       request<unknown>(`/pharmacy/orders/${encodeURIComponent(fulfillmentId)}/paper-prescription/reject`, { method: 'POST', body: { reason: reason.trim() } }),
+    /** Work 187: offer a ready order to drivers again (a new round; at most once a minute). */
+    notifyDrivers: (fulfillmentId: string) =>
+      request<NotifyDriversResult>(`/pharmacy/orders/${encodeURIComponent(fulfillmentId)}/notify-drivers`, { method: 'POST' }),
     /** Cancels the order and releases its stock; the customer sees the reason. */
     rejectPrescription: (fulfillmentId: string, reason: string) =>
       request<unknown>(`/pharmacy/orders/${encodeURIComponent(fulfillmentId)}/prescription/reject`, { method: 'POST', body: { reason: reason.trim() } }),

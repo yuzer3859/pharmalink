@@ -29,6 +29,7 @@ import { QuoteCheckoutCommand } from './application/commands/quote-checkout.comm
 import { ValidateCartCommand } from './application/commands/validate-cart.command';
 import { DeclineFulfillmentCommand } from './application/commands/decline-fulfillment.command';
 import { MarkReadyCommand } from './application/commands/mark-ready.command';
+import { NotifyDriversCommand } from './application/commands/notify-drivers.command';
 import { PrepareFulfillmentCommand } from './application/commands/prepare-fulfillment.command';
 import { RemoveCartItemCommand } from './application/commands/remove-cart-item.command';
 import { UpdateCartItemQuantityCommand } from './application/commands/update-cart-item-quantity.command';
@@ -239,6 +240,7 @@ import { PharmacyOrdersController } from './interface/controllers/pharmacy-order
     DeclineFulfillmentCommand,
     PrepareFulfillmentCommand,
     MarkReadyCommand,
+    NotifyDriversCommand,
   ],
   exports: [ORDER_ANALYTICS_READ_PORT, ORDER_RECIPIENT_READ_PORT, ORDER_OPERATIONS_READ_PORT, ORDER_BACKLOG_SUMMARY_READ_PORT, FULFILLMENT_OPERATIONS_READ_PORT, ORDER_CANCELLATION_OPERATIONS_READ_PORT, DECLINE_RECOVERY_READ_PORT, ORDER_OWNERSHIP_READ_PORT, ORDER_REVIEW_ELIGIBILITY_PORT],
 })

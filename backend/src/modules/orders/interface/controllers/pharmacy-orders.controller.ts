@@ -5,6 +5,7 @@ import { CurrentUser } from '../../../identity/interface/decorators/current-user
 import { AcceptFulfillmentCommand } from '../../application/commands/accept-fulfillment.command';
 import { DeclineFulfillmentCommand } from '../../application/commands/decline-fulfillment.command';
 import { MarkReadyCommand } from '../../application/commands/mark-ready.command';
+import { NotifyDriversCommand } from '../../application/commands/notify-drivers.command';
 import { PrepareFulfillmentCommand } from '../../application/commands/prepare-fulfillment.command';
 import { ReviewOrderPrescriptionCommand } from '../../application/commands/review-order-prescription.command';
 import { PaperPrescriptionCommand } from '../../application/commands/paper-prescription.command';
@@ -46,6 +47,7 @@ export class PharmacyOrdersController {
     private readonly markReady: MarkReadyCommand,
     private readonly reviewPrescription: ReviewOrderPrescriptionCommand,
     private readonly paperPrescription: PaperPrescriptionCommand,
+    private readonly notifyDriversCommand: NotifyDriversCommand,
   ) {}
 
   /**
@@ -145,6 +147,14 @@ export class PharmacyOrdersController {
     @Param('fulfillmentId') fulfillmentId: string,
   ) {
     return this.prepareFulfillment.execute({ fulfillmentId, actorUserId: user.userId });
+  }
+
+  /** Work 187: offer a ready order to drivers again (a new round; at most once a minute). */
+  @Post(':fulfillmentId/notify-drivers')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('order:fulfill:org')
+  notifyDrivers(@CurrentUser() user: AuthenticatedPrincipal, @Param('fulfillmentId') fulfillmentId: string) {
+    return this.notifyDriversCommand.execute({ fulfillmentId, actorUserId: user.userId });
   }
 
   @Post(':fulfillmentId/ready')

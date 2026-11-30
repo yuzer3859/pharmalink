@@ -51,6 +51,15 @@ export class PrismaJobOfferRepository implements IJobOfferRepository {
     return rows.map(toProps);
   }
 
+  async dispatchWaveStart(jobId: string, tx?: unknown): Promise<Date | null> {
+    const row = await this.client(tx).deliveryJob.findUnique({ where: { id: jobId }, select: { dispatchWaveStartedAt: true } });
+    return row?.dispatchWaveStartedAt ?? null;
+  }
+
+  async startDispatchWave(jobId: string, at: Date, tx?: unknown): Promise<void> {
+    await this.client(tx).deliveryJob.update({ where: { id: jobId }, data: { dispatchWaveStartedAt: at } });
+  }
+
   async maxRoundForJob(jobId: string, tx?: unknown): Promise<number> {
     const result = await this.client(tx).jobOffer.aggregate({
       where: { jobId },
