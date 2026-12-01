@@ -28,6 +28,8 @@ export function describeAuthError(error) {
       return t('error.weakPassword')
     case 'AUTH_INVALID_CREDENTIALS':
       return t('error.invalidCredentials')
+    case 'AUTH_OAUTH_INVALID':
+      return t('error.googleInvalid')
     case 'AUTH_ACCOUNT_SUSPENDED':
       return t('error.suspended')
     case 'AUTH_ACCOUNT_LOCKED':
@@ -45,6 +47,7 @@ export function describeAuthError(error) {
     case 'NOT_CUSTOMER':
       return details.accountKind === 'DRIVER' ? t('error.driverAccount') : t('error.notCustomer')
     case 'DEPENDENCY_UNAVAILABLE':
+      if (details.provider === 'GOOGLE') return t('error.googleUnavailable')
       if (details.channel === 'SMS') return t('error.smsUnavailable')
       if (details.channel === 'EMAIL') {
         return withRetry(details.reason === 'NOT_CONFIGURED' ? t('error.emailNotConfigured') : t('error.emailFailed'))

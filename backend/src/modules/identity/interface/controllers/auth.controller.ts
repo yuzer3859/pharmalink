@@ -14,6 +14,7 @@ import { SensitiveRateLimit } from '../../../../shared/http/rate-limit.decorator
 import type { Request } from 'express';
 import { ChangePasswordCommand } from '../../application/commands/change-password.command';
 import { ForgotPasswordCommand } from '../../application/commands/forgot-password.command';
+import { GoogleSignInCommand } from '../../application/commands/google-sign-in.command';
 import { LoginUserCommand } from '../../application/commands/login-user.command';
 import { LogoutAllCommand, LogoutCommand } from '../../application/commands/logout.command';
 import { RefreshTokenCommand } from '../../application/commands/refresh-token.command';
@@ -28,6 +29,7 @@ import { ListDevicesQuery } from '../../application/queries/list-devices.query';
 import { ListSessionsQuery } from '../../application/queries/list-sessions.query';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Public } from '../decorators/public.decorator';
+import { GoogleSignInDto } from '../dtos/google-sign-in.dto';
 import { LoginDto } from '../dtos/login.dto';
 import { ChangePasswordDto, ForgotPasswordDto, ResetPasswordDto } from '../dtos/password.dto';
 import { LogoutDto, RefreshDto } from '../dtos/refresh.dto';
@@ -54,6 +56,7 @@ export class AuthController {
     private readonly forgotPassword: ForgotPasswordCommand,
     private readonly resetPassword: ResetPasswordCommand,
     private readonly changePassword: ChangePasswordCommand,
+    private readonly googleSignIn: GoogleSignInCommand,
   ) {}
 
   @Public()
@@ -87,6 +90,26 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto, @Req() req: Request) {
     return this.loginUser.execute({
+      ...dto,
+      ip: req.ip ?? null,
+      userAgent: req.headers['user-agent'] ?? null,
+    });
+  }
+
+  /** Work 195: whether the sign-in screen shows "Continue with Google", and with which client ID. */
+  @Public()
+  @Get('google/config')
+  googleConfig() {
+    return this.googleSignIn.config();
+  }
+
+  /** Work 195: "Continue with Google" (module-01 §11.2). Same answers as password login. */
+  @Public()
+  @SensitiveRateLimit()
+  @Post('login/google')
+  @HttpCode(HttpStatus.OK)
+  loginWithGoogle(@Body() dto: GoogleSignInDto, @Req() req: Request) {
+    return this.googleSignIn.execute({
       ...dto,
       ip: req.ip ?? null,
       userAgent: req.headers['user-agent'] ?? null,

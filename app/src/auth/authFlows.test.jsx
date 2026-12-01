@@ -16,8 +16,15 @@ const device = () => ({ fingerprint: 'device-1', platform: 'WEB' })
 
 function renderApp(path, routes, { state } = {}) {
   const backend = fakeFetch(routes)
+  // Work 195: the sign-in screens ask whether Google sign-in is on. These flows run without it, and
+  // the question is not one of the calls they count.
+  const googleOff = ok({ enabled: false, clientId: null })
+  const fetcher = (url, init = {}) =>
+    new URL(url).pathname === '/auth/google/config'
+      ? Promise.resolve({ ok: true, status: googleOff.status, json: async () => googleOff.body })
+      : backend.fetcher(url, init)
   const service = createAuthService({
-    api: createApiClient({ baseUrl: 'http://api.test', fetcher: backend.fetcher }),
+    api: createApiClient({ baseUrl: 'http://api.test', fetcher }),
     storage: sessionStorage,
     deviceInfo: device,
   })

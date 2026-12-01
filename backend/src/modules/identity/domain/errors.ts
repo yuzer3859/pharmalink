@@ -18,6 +18,20 @@ export const IdentityErrors = {
   invalidCredentials: () =>
     new ApiException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Invalid credentials.'),
 
+  /** Work 195: a Google sign-in that can't be accepted (bad token, unconfirmed address, account conflict). */
+  oauthInvalid: () =>
+    new ApiException(ErrorCode.AUTH_OAUTH_INVALID, 'Google sign-in could not be completed.'),
+
+  /** Work 195: Google sign-in is off on this server, or Google could not be reached. */
+  oauthUnavailable: (reason: 'NOT_CONFIGURED' | 'PROVIDER_UNREACHABLE') =>
+    new ApiException(
+      ErrorCode.DEPENDENCY_UNAVAILABLE,
+      reason === 'NOT_CONFIGURED'
+        ? 'Google sign-in is not available on this server.'
+        : 'Google sign-in is temporarily unavailable. Please try again shortly.',
+      { provider: 'GOOGLE', reason },
+    ),
+
   accountSuspended: () =>
     new ApiException(ErrorCode.AUTH_ACCOUNT_SUSPENDED, 'This account is suspended.'),
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { UserPlus } from 'lucide-react'
 import { Button } from '../../components/ui'
+import GoogleSignIn from '../../components/GoogleSignIn'
 import { Alert, AuthShell, EmailField, Field, PasswordField, PasswordRules } from '../../components/auth'
 import { RedirectIfSignedIn, useAuth } from '../../auth/AuthContext'
 import { describeAuthError, passwordRequirements } from '../../auth/errors'
@@ -58,6 +59,7 @@ export default function Register() {
           </p>
         }
       >
+        <GoogleSignIn />
         <form noValidate onSubmit={onSubmit} className="space-y-4" aria-busy={submitting}>
           {failure && (
             <Alert tone="error">

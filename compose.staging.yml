@@ -94,6 +94,9 @@ services:
       # is set). Calls go to that server, not through PharmaLink. Set VIDEO_PROVIDER=none for chat only.
       VIDEO_PROVIDER: ${VIDEO_PROVIDER:-jitsi}
       JITSI_BASE_URL: ${JITSI_BASE_URL:-https://meet.jit.si}
+      # Work 195: "Continue with Google" in the customer app. Empty leaves it off; set it to the
+      # Google OAuth web client ID (ops/server/README.md, "Continue with Google").
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-3000}:3000"
     depends_on:
