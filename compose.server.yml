@@ -1,0 +1,48 @@
+# Work 194: runs the staging stack on a test server, reachable from other machines over HTTPS.
+# Used on top of compose.staging.yml, never alone:
+#
+#   docker compose -f compose.staging.yml -f compose.server.yml --env-file backend/.env.staging up -d --build
+#
+# Still a test stack: NODE_ENV=development, mock Fayda, the test payment gateway, synthetic data.
+# Guide: ops/server/README.md. PUBLIC_HOST and CADDY_TLS come from backend/.env.staging.
+
+services:
+  backend:
+    environment:
+      # The apps reach the API through the gateway on their own address (same origin); these are
+      # listed anyway so a direct call from any of the three apps is allowed.
+      WEB_ORIGIN: https://${PUBLIC_HOST:?set PUBLIC_HOST in backend/.env.staging},https://${PUBLIC_HOST}:8443,https://${PUBLIC_HOST}:8444
+      # Signed file links point at the gateway's file address.
+      S3_PUBLIC_ENDPOINT: https://${PUBLIC_HOST}:9443
+      # Requests arrive from the gateway on the private Docker network; rate limits use the
+      # client address it forwards.
+      TRUST_PROXY: uniquelocal
+
+  tools:
+    environment:
+      S3_PUBLIC_ENDPOINT: https://${PUBLIC_HOST}:9443
+
+  gateway:
+    build:
+      context: .
+      dockerfile: ops/server/gateway.Dockerfile
+      args:
+        PUBLIC_HOST: ${PUBLIC_HOST}
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST}
+      CADDY_TLS: ${CADDY_TLS:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8443:8443"
+      - "8444:8444"
+      - "9443:9443"
+    volumes:
+      - caddydata:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddydata:

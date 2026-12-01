@@ -1,7 +1,7 @@
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Home, Pill, Stethoscope, FlaskConical, Truck, Palette,
+  Home, Pill, Stethoscope, FlaskConical, Truck,
   Search, Bell, Moon, Sun, ShoppingBag, Menu, X, ShieldAlert, Upload,
   LogIn, LogOut, UserPlus, UserRound, Send, Building2, CalendarCheck, ClipboardList, FolderHeart,
 } from 'lucide-react'
@@ -27,8 +27,6 @@ const nav = [
   { to: '/lab-tests', labelKey: 'layout.nav.labTests', icon: ClipboardList },
   { to: '/records', labelKey: 'layout.nav.records', icon: FolderHeart },
   { to: '/orders', labelKey: 'layout.nav.orders', icon: Truck },
-  // The design system page is for the team and stays in English.
-  { to: '/design-system', label: 'Design system', icon: Palette },
 ]
 
 const navLabel = (item) => (item.labelKey ? t(item.labelKey) : item.label)

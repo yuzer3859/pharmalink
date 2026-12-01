@@ -1,0 +1,57 @@
+# Work 194: the test server's single entry point (Caddy). Everything is HTTPS: the driver app's
+# location and the camera only work on a secure page.
+#
+#   https://{$PUBLIC_HOST}        customer app      (also answers on :80 and redirects)
+#   https://{$PUBLIC_HOST}:8443   operations console
+#   https://{$PUBLIC_HOST}:8444   driver app
+#   https://{$PUBLIC_HOST}:9443   stored files (signed links to this stack's MinIO)
+#
+# Each app calls the API on its own address under /api, so the browser never makes a
+# cross-origin call. CADDY_TLS is an e-mail address (a Let's Encrypt certificate; PUBLIC_HOST must
+# be a domain that points at this server) or `internal` (Caddy's own certificate; browsers warn
+# once per address until it is accepted).
+
+{
+	admin off
+}
+
+(app) {
+	tls {$CADDY_TLS}
+	encode zstd gzip
+	handle_path /api/* {
+		reverse_proxy backend:3000
+	}
+	handle {
+		root * {args[0]}
+		try_files {path} /index.html
+		file_server
+	}
+	header {
+		-Server
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Content-Type-Options nosniff
+	}
+}
+
+{$PUBLIC_HOST} {
+	import app /srv/app
+}
+
+# Plain http goes to the customer app (Caddy would otherwise pick one of the HTTPS ports).
+http://{$PUBLIC_HOST} {
+	redir https://{host}{uri} permanent
+}
+
+{$PUBLIC_HOST}:8443 {
+	import app /srv/console
+}
+
+{$PUBLIC_HOST}:8444 {
+	import app /srv/driver
+}
+
+# Signed links are checked against the Host they were signed for; Caddy passes it through unchanged.
+{$PUBLIC_HOST}:9443 {
+	tls {$CADDY_TLS}
+	reverse_proxy minio:9000
+}

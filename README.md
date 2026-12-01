@@ -12,9 +12,12 @@ This repository holds the product and architecture documents, the NestJS backend
 | --- | --- | --- |
 | `bussiness analysis/` | Business analysis, requirements, market/domain research | Reference |
 | `architecture/` | 16 module design docs + consolidation docs (index, conventions, events, roadmap, decisions) | **Complete** |
-| `backend/` | NestJS backend, Prisma schema and committed migrations | 10 of 16 modules implemented; see `backend/README.md` |
-| `app/` | Customer-facing web prototype — React + Vite + Tailwind + framer-motion | Prototype; customer sign-up, e-mail verification, sign-in, password reset, account, the medicine catalog and pharmacy availability call the backend; doctors, diagnostics, tracking and checkout use mock data. See `app/README.md` |
-| `web/` | Pharmacy Portal + Admin/Super-Admin dashboards — React + Vite + MUI + react-query | Prototype; login calls the backend, other screens use mock data |
+| `backend/` | NestJS backend, Prisma schema and committed migrations | Marketplace, prescriptions, orders, payments (test gateway), delivery, COD, settlements, search, providers, doctors, diagnostics, consultations and health records; see `backend/README.md` |
+| `app/` | Customer app — React + Vite + Tailwind | Calls the backend for everything: catalog and search, cart and checkout, prescriptions and pharmacy requests, orders and live tracking, doctors, lab tests, consultations and health records (English and Amharic) |
+| `web/` | Operations Console — pharmacy, facility, doctor, admin, super-admin and finance portals (React + Vite + MUI) | Calls the backend |
+| `driver/` | Driver app — React + Vite | Calls the backend: delivery offers, the route, proof of delivery and cash on delivery |
+| `ops/staging/` | Local staging stack, seed, demo launcher (`demo.ps1`) and walkthrough guides | Start with `ops/staging/demo-guide.md` |
+| `ops/server/` | Running the staging stack on a test server over HTTPS (`compose.server.yml`) | Start with `ops/server/README.md` |
 | `ops/predeploy/` | Pre-deployment read-only data checks and operator runbook | Reviewed |
 | `qa/` | QA artifacts | Reference |
 

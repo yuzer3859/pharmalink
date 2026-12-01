@@ -178,7 +178,7 @@ export default function ProviderDetail() {
               </Card>
             ))}
           </div>
-          {!LAB_TYPES.includes(p.type) && <p className="text-caption text-subtle">{t('care.bookingLater')}</p>}
+          {!LAB_TYPES.includes(p.type) && <Button as={Link} to="/doctors" variant="secondary" size="sm">{t('home.care.doctors')}</Button>}
         </section>
       )}
     </div>
