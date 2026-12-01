@@ -27,8 +27,8 @@ const reveal = {
 
 const quickActions = [
   { label: 'home.quick.find', desc: 'home.quick.find.sub', icon: Pill, to: '/search', tone: 'brand' },
-  { label: 'home.quick.doctors', desc: 'common.comingLater', icon: Stethoscope, to: '/doctors', tone: 'accent' },
-  { label: 'home.quick.lab', desc: 'common.comingLater', icon: FlaskConical, to: '/diagnostics', tone: 'violet' },
+  { label: 'home.quick.doctors', desc: 'home.care.doctors', icon: Stethoscope, to: '/doctors', tone: 'accent' },
+  { label: 'home.quick.lab', desc: 'labs.bookTests', icon: FlaskConical, to: '/diagnostics', tone: 'violet' },
   // Work 138: send a prescription to nearby pharmacies; the first to accept offers the medicines.
   { label: 'home.quick.send', desc: 'home.quick.send.sub', icon: Upload, to: '/requests/new', tone: 'success' },
 ]
