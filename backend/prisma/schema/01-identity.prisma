@@ -147,6 +147,7 @@ model User {
   consents              Consent[]
   platformBootstrap     PlatformBootstrap?
   adminMfaCredential    AdminMfaCredential?
+  externalIdentities    UserExternalIdentity[]
   adminMfaChallenges    AdminMfaChallenge[]
   adminMfaRecoveryCodes AdminMfaRecoveryCode[]
 
@@ -192,6 +193,22 @@ model PlatformBootstrap {
 /// An administrator's enrolled authenticator (Work 66). The TOTP secret is stored only as
 /// AES-256-GCM ciphertext under ADMIN_MFA_ENCRYPTION_KEY, bound to the user id. `lastUsedStep` is
 /// the highest TOTP time step ever accepted, so a code (or an earlier one) can't be replayed.
+/// Work 195: a sign-in identity from an outside provider, linked to one account. `GOOGLE` is the
+/// only provider today; `subject` is Google's stable account id (the ID token's `sub`), never the
+/// e-mail address, which a Google account can change.
+model UserExternalIdentity {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  String
+  subject   String
+  createdAt DateTime @default(now())
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("user_external_identities")
+}
+
 model AdminMfaCredential {
   userId          String   @id
   user            User     @relation(fields: [userId], references: [id])

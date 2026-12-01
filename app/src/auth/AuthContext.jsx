@@ -58,6 +58,9 @@ export function AuthProvider({ service: provided, children }) {
       resendRegistrationCode: (email) => service.resendRegistrationCode(email),
       verifyRegistration: async (input) => signedIn(await service.verifyRegistration(input)),
       login: async (input) => signedIn(await service.login(input)),
+      // Work 195: "Continue with Google".
+      googleConfig: async () => service.googleConfig(),
+      loginWithGoogle: async (input) => signedIn(await service.loginWithGoogle(input)),
       forgotPassword: (email) => service.forgotPassword(email),
       resetPassword: (input) => service.resetPassword(input),
       refreshUser: async () => signedIn(await service.fetchCustomer()),

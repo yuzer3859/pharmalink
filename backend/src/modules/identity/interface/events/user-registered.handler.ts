@@ -5,7 +5,7 @@ import { ApiException } from '../../../../shared/errors/api-exception';
 import { ErrorCode } from '../../../../shared/errors/error-codes';
 import { AppLogger } from '../../../../shared/logging/app-logger.service';
 import { ResendOtpCommand } from '../../application/commands/resend-otp.command';
-import { OtpPurpose } from '../../domain/enums';
+import { AccountStatus, OtpPurpose } from '../../domain/enums';
 import { IdentityEventType, UserRegisteredPayload } from '../../domain/events';
 import { IUserRepository, USER_REPOSITORY } from '../../domain/repositories/user.repository';
 
@@ -41,6 +41,10 @@ export class UserRegisteredHandler implements OnModuleInit {
     const user = await this.users.findById(event.payload.userId);
     if (!user) {
       this.logger.warn(`UserRegistered handler: user ${event.payload.userId} not found`);
+      return;
+    }
+    // Work 195: an account created through Google starts active; there is nothing to verify.
+    if (user.status !== AccountStatus.PENDING_VERIFICATION) {
       return;
     }
     const identifier = user.email ?? user.phone;

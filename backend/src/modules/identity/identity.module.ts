@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { PermissionsGuard } from '../../shared/rbac/permissions.guard';
@@ -11,6 +12,12 @@ import { ChangePasswordCommand } from './application/commands/change-password.co
 import { DeactivateAccountCommand } from './application/commands/deactivate-account.command';
 import { ExpireVerificationsCommand } from './application/commands/expire-verifications.command';
 import { ForgotPasswordCommand } from './application/commands/forgot-password.command';
+import { GoogleSignInCommand } from './application/commands/google-sign-in.command';
+import { OAUTH_VERIFIER } from './application/ports/oauth-verifier.port';
+import { GOOGLE_SIGN_IN_SETTINGS, resolveGoogleSignInSettings } from './domain/google-sign-in-settings';
+import { EXTERNAL_IDENTITY_REPOSITORY } from './domain/repositories/external-identity.repository';
+import { PrismaExternalIdentityRepository } from './infrastructure/persistence/prisma-external-identity.repository';
+import { GoogleOAuthVerifier } from './infrastructure/security/google-oauth.verifier';
 import { LoginUserCommand } from './application/commands/login-user.command';
 import { LogoutAllCommand, LogoutCommand } from './application/commands/logout.command';
 import { ReactivateUserCommand } from './application/commands/reactivate-user.command';
@@ -173,9 +180,19 @@ import { IDENTITY_IMPERSONATION_PORT } from './application/ports/inbound/identit
     { provide: VERIFICATION_REPOSITORY, useClass: PrismaVerificationRepository },
     { provide: CONSENT_REPOSITORY, useClass: PrismaConsentRepository },
     { provide: UNIT_OF_WORK, useClass: PrismaUnitOfWork },
+    // Work 195: Google accounts linked for "Continue with Google".
+    { provide: EXTERNAL_IDENTITY_REPOSITORY, useClass: PrismaExternalIdentityRepository },
 
     // Security / infra adapters
     { provide: HASHER, useClass: ScryptHasher },
+    // Work 195: GOOGLE_CLIENT_ID turns "Continue with Google" on; ID tokens are checked against
+    // Google's published signing keys.
+    {
+      provide: GOOGLE_SIGN_IN_SETTINGS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => resolveGoogleSignInSettings((key) => config.get(key)),
+    },
+    { provide: OAUTH_VERIFIER, useFactory: () => new GoogleOAuthVerifier() },
     { provide: TOKEN_SERVICE, useClass: JwtTokenService },
     // AES-256-GCM under ADMIN_MFA_ENCRYPTION_KEY (Work 66). Unconfigured outside production means
     // administrator MFA fails closed, never that it is skipped.
@@ -206,6 +223,7 @@ import { IDENTITY_IMPERSONATION_PORT } from './application/ports/inbound/identit
     ApplyPharmacyOrganizationCommand,
     ApplyFacilityOrganizationCommand,
     LoginUserCommand,
+    GoogleSignInCommand,
     RefreshTokenCommand,
     LogoutCommand,
     LogoutAllCommand,

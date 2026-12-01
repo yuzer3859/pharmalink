@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { LogIn } from 'lucide-react'
 import { Button } from '../../components/ui'
+import GoogleSignIn from '../../components/GoogleSignIn'
 import { Alert, AuthShell, EmailField, PasswordField } from '../../components/auth'
 import { RedirectIfSignedIn, safeDestination, useAuth } from '../../auth/AuthContext'
 import { describeAuthError } from '../../auth/errors'
@@ -53,6 +54,7 @@ export default function Login() {
           </>
         }
       >
+        <GoogleSignIn />
         <form noValidate onSubmit={onSubmit} className="space-y-4" aria-busy={submitting}>
           {expired && !failure && <Alert tone="info"><p>{t('login.expired')}</p></Alert>}
           {failure && (

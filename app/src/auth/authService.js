@@ -225,6 +225,19 @@ export function createAuthService({ api, storage = safeSessionStorage(), deviceI
       return startSession(data)
     },
 
+    /** Work 195: whether this server offers "Continue with Google", and its public client ID. */
+    async googleConfig() {
+      const data = await api.get('/auth/google/config')
+      if (!isRecord(data) || typeof data.enabled !== 'boolean') throw malformed()
+      return { enabled: data.enabled && typeof data.clientId === 'string', clientId: data.clientId ?? null }
+    },
+
+    /** Work 195: signs in (or signs up) with the ID token Google gave the browser. */
+    async loginWithGoogle({ idToken, preferredLanguage }) {
+      const data = await api.post('/auth/login/google', { idToken, deviceInfo: deviceInfo(), preferredLanguage })
+      return startSession(data)
+    },
+
     async forgotPassword(email) {
       const data = await api.post('/auth/password/forgot', { identifier: email })
       if (!isRecord(data) || data.challengeSent !== true) throw malformed()

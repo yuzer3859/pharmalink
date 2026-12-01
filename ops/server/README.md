@@ -67,6 +67,20 @@ CADDY_TLS=you@yourcompany.com         # with a domain: your e-mail, for a free L
 
 **E-mail (optional).** Sign-up codes and password resets go out by e-mail through Resend. Add `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in the same editor; a sender on a domain verified in your Resend account. Without them, the staff accounts below still work, because their passwords are set on the server.
 
+**Continue with Google (optional).** The customer app's sign-in and sign-up pages show a "Continue with Google" button once `GOOGLE_CLIENT_ID` is set. Google only allows it on a **domain name** (not a bare IP address) over https:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) pick or create a project, then open **APIs & Services → OAuth consent screen**: user type **External**, app name "PharmaLink", your support e-mail. While it is in **Testing**, add the Google accounts that will try it under **Test users**.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**. Under **Authorized JavaScript origins** add `https://HOST` (and `http://localhost:5173` to try it on your own computer). No redirect URI is needed.
+3. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`) into `backend/.env.staging`:
+
+   ```dotenv
+   GOOGLE_CLIENT_ID=1234567890-abc123.apps.googleusercontent.com
+   ```
+
+   The client ID is not a secret; there is no client secret to copy. Restart the backend (`$D up -d backend`) after changing it.
+
+A first Google sign-in creates a customer account with that Gmail address, already verified and without a password ("Forgot your password?" sets one). If a customer account with the same address exists, the two are joined.
+
 Check the file (it shows no values):
 
 ```bash
@@ -150,6 +164,7 @@ $D --profile tools run --rm tools npm run staging:seed   # adds anything new; ch
 - **Pictures or documents don't open (IP address).** Open `https://HOST:9443` once and accept the certificate warning; the browser then loads files from it.
 - **`required variable PUBLIC_HOST is missing`.** Add `PUBLIC_HOST` to `backend/.env.staging` (step 3).
 - **`pull access denied` for MinIO.** Load the image (step 2).
+- **No Google button.** `GOOGLE_CLIENT_ID` is empty, or the backend was not restarted. **"The given origin is not allowed"** (in the Google pop-up): add `https://HOST` to the client's Authorized JavaScript origins; it can take a few minutes to apply.
 - **The driver app can't find the location.** The page must be on `https://`. On a phone, allow location for the site.
 
 ## How it fits together

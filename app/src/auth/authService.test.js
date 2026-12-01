@@ -255,6 +255,29 @@ describe('login, session and logout', () => {
   })
 })
 
+describe('Continue with Google (Work 195)', () => {
+  it('reads whether Google sign-in is on', async () => {
+    const { service } = setup({ 'GET /auth/google/config': [ok({ enabled: true, clientId: 'abc.apps.googleusercontent.com' }), ok({ enabled: false, clientId: null })] })
+    await expect(service.googleConfig()).resolves.toEqual({ enabled: true, clientId: 'abc.apps.googleusercontent.com' })
+    await expect(service.googleConfig()).resolves.toEqual({ enabled: false, clientId: null })
+  })
+
+  it('signs in with the Google ID token, the device and the language, then loads /users/me', async () => {
+    const { service, calls } = setup({ 'POST /auth/login/google': ok(tokens()), 'GET /users/me': ok(customer) })
+    await expect(service.loginWithGoogle({ idToken: 'google-id-token', preferredLanguage: 'am' })).resolves.toMatchObject({ id: 'u-1' })
+    expect(calls[0].body).toEqual({ idToken: 'google-id-token', deviceInfo: device(), preferredLanguage: 'am' })
+    expect(service.hasStoredSession()).toBe(true)
+  })
+
+  it('explains a refused or unavailable Google sign-in', async () => {
+    const { service } = setup({
+      'POST /auth/login/google': [fail(401, 'AUTH_OAUTH_INVALID'), fail(503, 'DEPENDENCY_UNAVAILABLE', 'x', { provider: 'GOOGLE', reason: 'NOT_CONFIGURED' })],
+    })
+    expect(describeAuthError(await service.loginWithGoogle({ idToken: 't' }).catch((e) => e))).toMatch(/Google sign-in did not work/)
+    expect(describeAuthError(await service.loginWithGoogle({ idToken: 't' }).catch((e) => e))).toMatch(/Google sign-in is not available/)
+  })
+})
+
 describe('password recovery', () => {
   it('requests a reset with the identifier only and accepts the generic answer', async () => {
     const { service, calls } = setup({ 'POST /auth/password/forgot': ok({ challengeSent: true }) })

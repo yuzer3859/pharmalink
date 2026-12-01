@@ -124,6 +124,19 @@ export class User {
   }
 
   /**
+   * Work 195: Google confirmed this account's e-mail address. A PENDING_VERIFICATION account is
+   * activated, and its password is dropped: nobody ever proved they owned the address, so the
+   * password may belong to someone else who registered with it first. The owner can set a
+   * password later through "forgot password".
+   */
+  confirmEmailThroughProvider(now: Date = new Date()): void {
+    if (this.props.status === AccountStatus.PENDING_VERIFICATION) {
+      this.props.passwordHash = null;
+    }
+    this.markEmailVerified(now);
+  }
+
+  /**
    * Replaces the credential (reset or authenticated change, module-01 §7.7, §11.3). The caller
    * supplies an already-hashed value — hashing lives behind the IHasher port, never in the domain.
    */
