@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'http';
 import { AppModule } from '../../src/app.module';
+import { ConfigOverrideLoader } from '../../src/modules/admin/infrastructure/config/config-override.loader';
 import { AppConfigService } from '../../src/shared/config/app-config.service';
 import { applyHttpSecurity } from '../../src/shared/http/http-security';
 import { NOTIFICATION_PORT } from '../../src/modules/identity/application/ports/notification.port';
@@ -108,6 +109,7 @@ export async function createTestApp(
   const permissionCache = app.get(PermissionCacheService);
   const permVersions = app.get<CachedPermVersionStore>(PERM_VERSION_STORE);
   const otp = app.get<unknown>(OTP_SERVICE);
+  const configOverrides = app.get(ConfigOverrideLoader);
 
   return {
     app,
@@ -132,6 +134,9 @@ export async function createTestApp(
       // The in-memory OTP store enforces the resend cooldown (Work 60); a later test registering
       // the same phone must not inherit an earlier test's cooldown.
       if (otp instanceof InMemoryOtpService) otp.clear();
+      // The app loads published configuration overrides at boot. One left in the database by an
+      // earlier suite (say, a low refund threshold) must not outlive the truncate in memory.
+      await configOverrides.refresh();
     },
   };
 }

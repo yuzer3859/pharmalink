@@ -764,10 +764,13 @@ export class StagingSeeder {
       DeliveryJobStatus.EN_ROUTE,
       DeliveryJobStatus.ARRIVED_DROPOFF,
     ] as const;
-    // From ASSIGNED the whole route remains; from a later stop, only what is left of it.
+    // From ASSIGNED the whole route remains; from a later stop, only what is left of it. A job
+    // already delivered or completed (say, after testing on staging) is left as it is.
     const reached = (route as readonly string[]).indexOf(job.status);
-    for (const to of route.slice(reached + 1)) {
-      await this.app.get(AdvanceDeliveryJobCommand).byDriver({ userId: driver, jobId, to });
+    if (job.status === DeliveryJobStatus.ASSIGNED || reached >= 0) {
+      for (const to of route.slice(reached + 1)) {
+        await this.app.get(AdvanceDeliveryJobCommand).byDriver({ userId: driver, jobId, to });
+      }
     }
 
     let collection = await this.prisma.codCollection.findFirst({ where: { jobId } });
