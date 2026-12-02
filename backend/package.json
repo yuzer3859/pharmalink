@@ -21,6 +21,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "seed:role-users": "ts-node prisma/seed-role-users.ts",
     "admin:bootstrap-super-admin": "ts-node src/cli/bootstrap-super-admin.ts",
     "staging:seed": "ts-node src/cli/seed-staging.ts",
     "search:reindex": "ts-node src/cli/search-reindex.ts",

@@ -12,7 +12,7 @@
 #     step only sees variables marked "Available at Buildtime", and Compose interpolates the whole
 #     file even for a build, so only API_PUBLIC_URL (a real build arg) is marked required with
 #     `${VAR:?}`. Runtime secrets are plain `${VAR}`: the backend refuses to boot without them.
-#   - migrations and the role/permission seed run on every deploy, in the one-shot `migrate`
+#   - migrations, the role/permission seed and the per-role sign-in accounts run on every deploy, in the one-shot `migrate`
 #     service, before the backend starts. A container restart does not migrate.
 #   - `tools` stays running idle so the interactive Super Admin bootstrap and checks can be run
 #     from Coolify's Terminal tab.
@@ -116,16 +116,22 @@ services:
     restart: unless-stopped
 
   # Runs once per deploy, before the backend: applies pending migrations, then the idempotent
-  # role/permission seed, and exits. Not restarted, so a plain container restart never migrates;
-  # only a deploy (`docker compose up`) does. If it fails, the backend is not started and the
+  # role/permission seed, then the idempotent per-role sign-in accounts (only when
+  # SEED_ROLE_USERS_PASSWORD is set), and exits. Not restarted, so a plain container restart never
+  # migrates; only a deploy (`docker compose up`) does. If it fails, the backend is not started and the
   # deployment fails: read this container's log for the Prisma error.
   migrate:
     build:
       context: ./backend
       target: tools
-    command: ["sh", "-c", "npx prisma migrate deploy && npm run prisma:seed"]
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run prisma:seed && npm run seed:role-users"]
     environment:
       DATABASE_URL: postgresql://pharmalink:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/pharmalink?schema=public
+      # One sign-in account per role (backend/prisma/seed-role-users.ts), all with this password.
+      # Leave it empty to seed none. Must meet the password policy: 8+ characters, upper and lower
+      # case, a digit. Changing it re-sets every seeded account's password on the next deploy.
+      SEED_ROLE_USERS_PASSWORD: ${SEED_ROLE_USERS_PASSWORD:-}
+      SEED_ROLE_USERS_EMAIL_DOMAIN: ${SEED_ROLE_USERS_EMAIL_DOMAIN:-seed.pharmalink.test}
     depends_on:
       postgres:
         condition: service_healthy
