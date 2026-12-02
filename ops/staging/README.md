@@ -10,7 +10,8 @@ A **local-only** Docker Compose stack for the PharmaLink backend, plus a script 
 | `backend/Dockerfile` | Node 22 image. `runtime` target (production dependencies + `dist/`, runs `node dist/main.js`) and `tools` target (dev dependencies, for `prisma migrate deploy` and the seed). |
 | `backend/.dockerignore` | Keeps `node_modules`, build output, logs and every `.env*` file out of the build context. |
 | `backend/.env.example` | Placeholders and generation commands for the local env file. |
-| `compose.staging.yml` | PostgreSQL 16, Redis 7, one backend instance, and the one-off `tools` service. |
+| `compose.staging.yml` | PostgreSQL 16, Redis 7, one backend instance, the operations portal (`web`), and the one-off `tools` service. |
+| `web/Dockerfile`, `web/nginx.conf` | Portal image: Vite build served by unprivileged nginx on port 8080, with client-side routes falling back to `index.html`. |
 | `ops/staging/rehearse-clean-install.mjs` | The clean-install rehearsal (Node 22, no dependencies). |
 | `ops/staging/env-file.mjs` | Generation and validation of the local env file, used by the rehearsal. Tests: `node --test ops/staging/env-file.test.mjs`. |
 | `backend/test/staging/otp-store.smoke.ts` | The OTP smoke test the rehearsal runs in the `tools` image. Its own e2e spec is `backend/test/staging/otp-store-smoke.e2e-spec.ts`. |
@@ -23,6 +24,7 @@ A **local-only** Docker Compose stack for the PharmaLink backend, plus a script 
 | `redis` | `redis:7` | private network only | no persistence; holds caches and this stack's live OTP challenges |
 | `minio` | `${MINIO_IMAGE}`, default `quay.io/minio/minio:RELEASE.2024-05-10T01-41-38Z` pinned by digest | `127.0.0.1:${MINIO_HOST_PORT:-9100}` only | Work 89: verification documents (`backend/docs/document-storage.md`); data in the project's `miniodata` volume; root password `S3_SECRET_ACCESS_KEY`. MinIO no longer publishes pullable community images (found at the Work 92 redeploy), so the default must already be in the local image cache; otherwise set `MINIO_IMAGE` to a MinIO build you can pull |
 | `backend` | built from `backend/` (`runtime`) | `127.0.0.1:${BACKEND_HOST_PORT:-3000}` only | `OTP_STORE=redis`; health check on `GET /health/ready`; exactly one instance |
+| `web` | built from `web/` (`runtime`) | `127.0.0.1:${WEB_HOST_PORT:-5173}` only | operations portal; calls the backend at `http://localhost:${BACKEND_HOST_PORT:-3000}`, baked in at build time (rebuild with `up -d --build web` after changing it); the backend's `WEB_ORIGIN` defaults to match |
 | `tools` | built from `backend/` (`tools`) | none | profile `tools`: never started by `up`; run explicitly for migrations, the seed and the OTP smoke test |
 
 `compose.staging.yml` sets `DATABASE_URL` and `REDIS_URL` to the stack's own services (overriding the env file), so the backend and the tools can only reach this disposable database and Redis. No host networking, privileged mode, Docker socket mounts or added capabilities. The containers run the app as the image's unprivileged `node` user.
@@ -52,6 +54,7 @@ The backend and `tools` set `DOCUMENT_STORAGE=s3` and point at the `minio` servi
 - Docker with Compose v2.24 or later (`docker compose version`)
 - Node.js 22 (only for the rehearsal script)
 - Host port 3000 free on 127.0.0.1, or set `BACKEND_HOST_PORT` in the env file
+- Host port 5173 free on 127.0.0.1 for the portal, or set `WEB_HOST_PORT` in the env file (stop `npm run dev` in `web/` first)
 
 ## Create the local env file
 

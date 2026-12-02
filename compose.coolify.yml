@@ -1,0 +1,147 @@
+# PharmaLink — HOSTED STAGING stack for Coolify (Docker Compose build pack). See ops/coolify/README.md.
+#
+# NOT PRODUCTION. The backend cannot boot with NODE_ENV=production yet: production requires
+# IDENTITY_VERIFICATION_PROVIDER=fayda and no real Fayda adapter exists. This stack therefore runs
+# NODE_ENV=development with the MOCK identity provider and mock payments. Synthetic data only.
+#
+# Differences from compose.staging.yml (the local rehearsal):
+#   - no host ports: Coolify's proxy (Traefik) routes each service's domain to its container port.
+#     In Coolify, set the domains on the service: backend -> https://api.example.com:3000,
+#     web -> https://portal.example.com:8080 (the ":port" is the container port, not a public one).
+#   - no env file: every variable is set in Coolify's Environment Variables tab. Coolify's build
+#     step only sees variables marked "Available at Buildtime", and Compose interpolates the whole
+#     file even for a build, so only API_PUBLIC_URL (a real build arg) is marked required with
+#     `${VAR:?}`. Runtime secrets are plain `${VAR}`: the backend refuses to boot without them.
+#   - `tools` stays running idle so migrations, the seed and the interactive Super Admin bootstrap
+#     can be run from Coolify's Terminal tab. Nothing migrates at start.
+# One backend instance only: proof-of-delivery artifacts are held in process memory.
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pharmalink
+      POSTGRES_USER: pharmalink
+      # Generated and stored by Coolify on first deploy.
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmalink -d pharmalink"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    # Private network only. Holds caches, rate-limit counters and live OTP challenges; append-only
+    # persistence so a redeploy does not drop every pending code.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql://pharmalink:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/pharmalink?schema=public
+      REDIS_URL: redis://redis:6379
+      # `development`, not `production`: see the header. The mock provider is named explicitly.
+      NODE_ENV: development
+      IDENTITY_VERIFICATION_PROVIDER: mock
+      PORT: "3000"
+      OTP_STORE: redis
+      # Secrets: generate each with the command in ops/coolify/README.md; all must differ.
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      OTP_HASH_SECRET: ${OTP_HASH_SECRET}
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY}
+      # Public portal URL(s), comma-separated, no trailing slash. CORS allows only these.
+      WEB_ORIGIN: ${WEB_PUBLIC_URL}
+      # Traefik reaches the container from Coolify's private Docker network.
+      TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
+      HTTP_HSTS_MAX_AGE_SECONDS: ${HTTP_HSTS_MAX_AGE_SECONDS:-0}
+      # E-mail OTPs and the Super Admin bootstrap need both; without them OTP requests return 503.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      target: runtime
+      args:
+        # The backend's PUBLIC URL as the browser sees it; baked into the bundle at build time,
+        # so changing it needs a redeploy.
+        VITE_API_BASE_URL: ${API_PUBLIC_URL:?}
+    expose:
+      - "8080"
+    # Static files only: the portal does not need a healthy backend to start. Waiting for one would
+    # fail the whole Coolify deployment on any backend problem and hide the backend's own logs.
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  # One-off tooling, idle until used from Coolify's Terminal tab (container "tools"):
+  #   npx prisma migrate deploy
+  #   npm run prisma:seed
+  #   npm run admin:bootstrap-super-admin
+  tools:
+    build:
+      context: ./backend
+      target: tools
+    command: ["sleep", "infinity"]
+    # Same settings as the backend (kept in step by hand: Coolify's compose parser does not
+    # reliably handle YAML anchors).
+    environment:
+      DATABASE_URL: postgresql://pharmalink:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/pharmalink?schema=public
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: development
+      IDENTITY_VERIFICATION_PROVIDER: mock
+      OTP_STORE: redis
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      OTP_HASH_SECRET: ${OTP_HASH_SECRET}
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY}
+      WEB_ORIGIN: ${WEB_PUBLIC_URL}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
