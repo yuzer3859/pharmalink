@@ -12,8 +12,10 @@
 #     step only sees variables marked "Available at Buildtime", and Compose interpolates the whole
 #     file even for a build, so only API_PUBLIC_URL (a real build arg) is marked required with
 #     `${VAR:?}`. Runtime secrets are plain `${VAR}`: the backend refuses to boot without them.
-#   - `tools` stays running idle so migrations, the seed and the interactive Super Admin bootstrap
-#     can be run from Coolify's Terminal tab. Nothing migrates at start.
+#   - migrations and the role/permission seed run on every deploy, in the one-shot `migrate`
+#     service, before the backend starts. A container restart does not migrate.
+#   - `tools` stays running idle so the interactive Super Admin bootstrap and checks can be run
+#     from Coolify's Terminal tab.
 # One backend instance only: proof-of-delivery artifacts are held in process memory.
 
 services:
@@ -80,6 +82,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # Starts only after this deploy's migrations and seed succeeded (see `migrate`).
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -110,9 +115,25 @@ services:
       retries: 6
     restart: unless-stopped
 
-  # One-off tooling, idle until used from Coolify's Terminal tab (container "tools"):
-  #   npx prisma migrate deploy
-  #   npm run prisma:seed
+  # Runs once per deploy, before the backend: applies pending migrations, then the idempotent
+  # role/permission seed, and exits. Not restarted, so a plain container restart never migrates;
+  # only a deploy (`docker compose up`) does. If it fails, the backend is not started and the
+  # deployment fails: read this container's log for the Prisma error.
+  migrate:
+    build:
+      context: ./backend
+      target: tools
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run prisma:seed"]
+    environment:
+      DATABASE_URL: postgresql://pharmalink:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/pharmalink?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # One-off tooling, idle until used from Coolify's Terminal tab (container "tools"). Migrations
+  # and the seed run automatically (`migrate`); these are for checks and the first Super Admin:
+  #   npx prisma migrate status
   #   npm run admin:bootstrap-super-admin
   tools:
     build:

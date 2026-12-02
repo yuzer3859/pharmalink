@@ -1,6 +1,6 @@
 # Hosted staging on Coolify
 
-`compose.coolify.yml` deploys PostgreSQL 16, Redis 7, the backend, the operations portal (`web`) and an idle `tools` container with Coolify's **Docker Compose** build pack.
+`compose.coolify.yml` deploys PostgreSQL 16, Redis 7, the backend, the operations portal (`web`), a one-shot `migrate` container and an idle `tools` container with Coolify's **Docker Compose** build pack.
 
 > [!WARNING]
 > **This is a hosted staging environment, not production.** The backend cannot start with `NODE_ENV=production` yet. Production requires `IDENTITY_VERIFICATION_PROVIDER=fayda`, and no real Fayda adapter exists. The stack therefore runs `NODE_ENV=development` with:
@@ -16,7 +16,7 @@
 3. After Coolify loads the file, set the domains on the services. The `:port` suffix is the **container** port that Traefik forwards to:
    - `backend`: `https://api.example.com:3000`
    - `web`: `https://portal.example.com:8080`
-   - leave `postgres`, `redis` and `tools` without a domain. They stay on the private network.
+   - leave `postgres`, `redis`, `migrate` and `tools` without a domain. They stay on the private network.
 
 ## 2. Environment variables
 
@@ -45,16 +45,16 @@ Every secret must be distinct. The backend checks lengths, formats, placeholders
 
 ## 3. First deploy
 
-1. Click **Deploy**. `postgres`, `redis`, `backend`, `tools` and then `web` start. Migrations do **not** run automatically. Until step 2, the backend runs against an empty schema: health checks pass, the log repeats `Outbox relay poll failed … table public.outbox does not exist` every 2 seconds, and API requests fail.
-2. Open **Terminal**, pick the `tools` container, and run:
+1. Click **Deploy**. `postgres` and `redis` start, then `migrate` runs `npx prisma migrate deploy` and the idempotent role/permission seed (`npm run prisma:seed`) and exits. Only after it succeeds do `backend`, `tools` and `web` start.
+2. Open **Terminal**, pick the `tools` container, and create the first Super Admin:
    ```bash
-   npx prisma migrate deploy
-   npm run prisma:seed                      # idempotent: roles and permissions
    npm run admin:bootstrap-super-admin      # interactive; needs Resend configured
    ```
 3. Open the portal's domain and sign in as the Super Admin.
 
-On later deploys, run `npx prisma migrate deploy` in `tools` whenever new migrations ship. `npx prisma migrate status` shows what's pending.
+Every later deploy runs `migrate` again, so new migrations are applied before the new backend starts. Restarting a container does not migrate; only a deploy does. `migrate` shows as **exited** afterwards, which is expected.
+
+If a migration fails, `migrate` exits with an error, the backend is not started and the deployment fails. Read the `migrate` container's log for the Prisma error. `npx prisma migrate status` in `tools` shows what's applied and what's pending.
 
 ## Data and backups
 
