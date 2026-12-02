@@ -11,7 +11,8 @@ import { ScryptHasher } from '../src/modules/identity/infrastructure/security/sc
  *   SEED_ROLE_USERS_EMAIL_DOMAIN  optional; default `seed.pharmalink.test`. Accounts are
  *                                 `<local>@<domain>`, e.g. `pharmacist@seed.pharmalink.test`.
  *
- * Refuses NODE_ENV=production: a shared, known password on every role must never reach real data.
+ * Skips (with a warning, exit 0, so the deploy goes on) under NODE_ENV=production, where a shared,
+ * known password on every role must never reach real data, and when the password fails the policy.
  *
  * Idempotent. A rerun creates only what is missing; for existing accounts it adds a missing role
  * grant and, when SEED_ROLE_USERS_PASSWORD changed, sets the new password and signs the account
@@ -88,14 +89,16 @@ async function main(): Promise<void> {
     return;
   }
   if ((process.env.NODE_ENV ?? '').trim().toLowerCase() === 'production') {
-    console.error('Role users: refused, NODE_ENV is production. Unset SEED_ROLE_USERS_PASSWORD there.');
-    process.exitCode = 2;
+    // Skip, never fail: a refusal here must not stop the deploy (the backend waits on `migrate`).
+    console.error('Role users: SKIPPED, NODE_ENV is production. No accounts were seeded. Unset SEED_ROLE_USERS_PASSWORD there.');
     return;
   }
   const failures = new PasswordPolicy().check(password);
   if (failures.length > 0) {
-    console.error(`Role users: SEED_ROLE_USERS_PASSWORD does not meet the password policy: ${failures.join(' ')}`);
-    process.exitCode = 2;
+    console.error(
+      `Role users: SKIPPED, SEED_ROLE_USERS_PASSWORD (${password.length} characters) does not meet the password policy: ${failures.join(' ')} ` +
+        'No accounts were seeded or changed. If the password contains "$", Docker Compose may have cut it short: avoid "$" or write it as "$$".',
+    );
     return;
   }
   const domain = (process.env.SEED_ROLE_USERS_EMAIL_DOMAIN || 'seed.pharmalink.test').trim().toLowerCase();

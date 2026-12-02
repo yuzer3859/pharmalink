@@ -16,7 +16,11 @@ COPY . .
 # The URL the *browser* uses to reach the backend, i.e. the host-published port, not the
 # container name. Empty falls back to http://localhost:3000 (src/config/env.ts).
 ARG VITE_API_BASE_URL=
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+# The customer app's public URL: the console shows product pictures that ship with it.
+# Empty falls back to http://localhost:5173 (src/config/env.ts).
+ARG VITE_CUSTOMER_APP_URL=
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+    VITE_CUSTOMER_APP_URL=${VITE_CUSTOMER_APP_URL}
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime

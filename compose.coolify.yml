@@ -7,7 +7,8 @@
 # Differences from compose.staging.yml (the local rehearsal):
 #   - no host ports: Coolify's proxy (Traefik) routes each service's domain to its container port.
 #     In Coolify, set the domains on the service: backend -> https://api.example.com:3000,
-#     web -> https://portal.example.com:8080 (the ":port" is the container port, not a public one).
+#     web -> https://portal.example.com:8080, customer -> https://app.example.com:8080,
+#     driver -> https://driver.example.com:8080 (the ":port" is the container port, not a public one).
 #   - no env file: every variable is set in Coolify's Environment Variables tab. Coolify's build
 #     step only sees variables marked "Available at Buildtime", and Compose interpolates the whole
 #     file even for a build, so only API_PUBLIC_URL (a real build arg) is marked required with
@@ -67,8 +68,9 @@ services:
       MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
       OTP_HASH_SECRET: ${OTP_HASH_SECRET}
       ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY}
-      # Public portal URL(s), comma-separated, no trailing slash. CORS allows only these.
-      WEB_ORIGIN: ${WEB_PUBLIC_URL}
+      # Public URLs of the portal, the customer app and the driver app, no trailing slash. CORS
+      # allows only these; an unset one is skipped.
+      WEB_ORIGIN: ${WEB_PUBLIC_URL},${CUSTOMER_PUBLIC_URL:-},${DRIVER_PUBLIC_URL:-}
       # Traefik reaches the container from Coolify's private Docker network.
       TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
       HTTP_HSTS_MAX_AGE_SECONDS: ${HTTP_HSTS_MAX_AGE_SECONDS:-0}
@@ -101,10 +103,52 @@ services:
         # The backend's PUBLIC URL as the browser sees it; baked into the bundle at build time,
         # so changing it needs a redeploy.
         VITE_API_BASE_URL: ${API_PUBLIC_URL:?}
+        # The console shows product pictures that ship with the customer app.
+        VITE_CUSTOMER_APP_URL: ${CUSTOMER_PUBLIC_URL:-}
     expose:
       - "8080"
     # Static files only: the portal does not need a healthy backend to start. Waiting for one would
     # fail the whole Coolify deployment on any backend problem and hide the backend's own logs.
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  # The customer app (app/): static files, same shape as `web`. Give it its own domain in Coolify.
+  customer:
+    build:
+      context: ./app
+      target: runtime
+      args:
+        VITE_API_BASE_URL: ${API_PUBLIC_URL:?}
+        # Mock payments on this stack: show the test-payment controls at checkout.
+        VITE_PAYMENTS_TEST_MODE: "true"
+    expose:
+      - "8080"
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  # The driver app (driver/): static files, same shape as `web`. Give it its own domain in Coolify.
+  driver:
+    build:
+      context: ./driver
+      target: runtime
+      args:
+        VITE_API_BASE_URL: ${API_PUBLIC_URL:?}
+    expose:
+      - "8080"
     depends_on:
       backend:
         condition: service_started
@@ -159,7 +203,7 @@ services:
       MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
       OTP_HASH_SECRET: ${OTP_HASH_SECRET}
       ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY}
-      WEB_ORIGIN: ${WEB_PUBLIC_URL}
+      WEB_ORIGIN: ${WEB_PUBLIC_URL},${CUSTOMER_PUBLIC_URL:-},${DRIVER_PUBLIC_URL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
     depends_on:

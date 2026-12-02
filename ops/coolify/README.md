@@ -1,6 +1,6 @@
 # Hosted staging on Coolify
 
-`compose.coolify.yml` deploys PostgreSQL 16, Redis 7, the backend, the operations portal (`web`), a one-shot `migrate` container and an idle `tools` container with Coolify's **Docker Compose** build pack.
+`compose.coolify.yml` deploys PostgreSQL 16, Redis 7, the backend, the operations portal (`web`), the customer app (`customer`), the driver app (`driver`), a one-shot `migrate` container and an idle `tools` container with Coolify's **Docker Compose** build pack.
 
 > [!WARNING]
 > **This is a hosted staging environment, not production.** The backend cannot start with `NODE_ENV=production` yet. Production requires `IDENTITY_VERIFICATION_PROVIDER=fayda`, and no real Fayda adapter exists. The stack therefore runs `NODE_ENV=development` with:
@@ -16,13 +16,15 @@
 3. After Coolify loads the file, set the domains on the services. The `:port` suffix is the **container** port that Traefik forwards to:
    - `backend`: `https://api.example.com:3000`
    - `web`: `https://portal.example.com:8080`
+   - `customer`: `https://app.example.com:8080`
+   - `driver`: `https://driver.example.com:8080`
    - leave `postgres`, `redis`, `migrate` and `tools` without a domain. They stay on the private network.
 
 ## 2. Environment variables
 
 Set these in the resource's **Environment Variables** tab.
 
-- **`API_PUBLIC_URL`: tick "Available at Buildtime".** It's baked into the portal bundle, and the build stops with `required variable API_PUBLIC_URL is missing a value` without it.
+- **`API_PUBLIC_URL` and `CUSTOMER_PUBLIC_URL`: tick "Available at Buildtime".** It's baked into the portal bundle, and the build stops with `required variable API_PUBLIC_URL is missing a value` without it.
 - **Everything else: runtime only. Untick "Available at Buildtime"** so the secrets never reach an image build. If one is missing, the build still succeeds, but the backend container fails its startup check and its logs name the variable.
 - `WEB_PUBLIC_URL` isn't checked at startup. If it's missing, CORS falls back to `localhost` and the portal's API calls fail in the browser.
 
@@ -30,6 +32,8 @@ Set these in the resource's **Environment Variables** tab.
 |---|---|---|
 | `API_PUBLIC_URL` | yes | the backend's public URL, e.g. `https://api.example.com`. It is baked into the portal at build time, so changing it needs a redeploy. |
 | `WEB_PUBLIC_URL` | yes | the portal's public URL, e.g. `https://portal.example.com` (no trailing slash; comma-separate several). This is the only origin the backend's CORS allows. |
+| `CUSTOMER_PUBLIC_URL` | for the customer app | its public URL, e.g. `https://app.example.com`. Added to CORS, and baked into the portal (product pictures), so tick "Available at Buildtime". |
+| `DRIVER_PUBLIC_URL` | for the driver app | its public URL, e.g. `https://driver.example.com`. Added to CORS. |
 | `JWT_ACCESS_SECRET` | yes | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `JWT_REFRESH_SECRET` | yes | same command, a **different** value |
 | `MASTER_ENCRYPTION_KEY` | yes | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
@@ -68,7 +72,7 @@ With `SEED_ROLE_USERS_PASSWORD` set, every deploy makes sure these exist (ACTIVE
 | `diagnostic.admin`, `lab.staff` | Diagnostic centre administrator, lab staff | Seed Demo Diagnostic Lab |
 | `support`, `finance`, `admin`, `superadmin` | Customer support, finance officer, admin, super admin | |
 
-The catalogue is not seeded, so the customer app's shop is empty until products are added in the console. `admin` and `superadmin` enrol an authenticator app at their first sign-in. The seed never changes an account's status, so one an admin suspended stays suspended. It refuses to run with `NODE_ENV=production`. Leave the variable unset on anything holding real data: everyone who knows the password can sign in as a Super Admin.
+The catalogue is not seeded, so the customer app's shop is empty until products are added in the console. `admin` and `superadmin` enrol an authenticator app at their first sign-in. The seed never changes an account's status, so one an admin suspended stays suspended. With `NODE_ENV=production`, or a password that fails the policy, it seeds nothing and logs `Role users: SKIPPED …` in `migrate`'s log; the deploy still goes on. Avoid `$` in the password (Docker Compose treats it as a variable) or write it as `$$`. Leave the variable unset on anything holding real data: everyone who knows the password can sign in as a Super Admin.
 
 Every later deploy runs `migrate` again, so new migrations are applied before the new backend starts. Restarting a container does not migrate; only a deploy does. `migrate` shows as **exited** afterwards, which is expected.
 
